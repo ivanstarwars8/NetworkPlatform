@@ -120,12 +120,17 @@ actor SmartSession {
         var history = defaults.data(forKey: store).flatMap {
             try? JSONDecoder().decode([String: SmartPrior].self, from: $0)
         } ?? [:]
-        let ranked = plan.members.enumerated().map { index, member in
-            let score = history[network + member.key]?.score(at: now) ?? 0
-            return (index, member, score)
-        }.sorted { a, b in a.2 == b.2 ? a.0 < b.0 : a.2 > b.2 }
+        var ranked: [(position: Int, member: SmartCheckPlan.Member, score: Double)] = []
+        for (position, member) in plan.members.enumerated() {
+            let priority: Double = history[network + member.key]?.score(at: now) ?? 0
+            ranked.append((position, member, priority))
+        }
+        ranked.sort { left, right in
+            if left.score == right.score { return left.position < right.position }
+            return left.score > right.score
+        }
         let limit = plan.economical || network.hasSuffix("-low") || ProcessInfo.processInfo.isLowPowerModeEnabled ? 3 : 8
-        let frontier = ranked.prefix(limit).map { $0.1 }
+        let frontier = ranked.prefix(limit).map { $0.member }
         let input = Input(group: plan.group, url: plan.url, members: frontier.map { Input.Item(tag: $0.tag) })
         let payload = try JSONEncoder().encode(input)
         let raw = try await CoreDeadline.run(.statistics, timeout: 3.2) {

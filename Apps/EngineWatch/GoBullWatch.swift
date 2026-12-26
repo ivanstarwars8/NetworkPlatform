@@ -85,7 +85,7 @@ private struct WatchHome: View {
                     }.privacySensitive()
                 }
                 Section {
-                    Toggle("При разрыве", isOn: Binding(get: { link.alerts }, set: link.setAlerts))
+                    Toggle("При разрыве", isOn: Binding(get: { link.alerts }, set: { link.setAlerts($0) }))
                 } header: {
                     Text("Уведомления")
                 } footer: {
