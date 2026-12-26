@@ -2,7 +2,21 @@
 
 ## 2026-12-26 · GO BULL Scope, iOS
 
-The iOS application on the scope/ios branch now has four tabs, per-engine compatibility reports using active policy, a widget, encrypted transfers, data management and transport options. The original bundle ID stays in place. The ru draft was renamed and verified in App Store Connect. [Device test plan](Documentation/Apple/SCOPE_TEST.md). Linux Swift on d6369f2 executed 772 tests, one export test skipped (missing output directory), no failures. Device testing and TestFlight delivery require separate verification.
+iOS и iPadOS 17.0+, внутренняя сборка **0.2.1 (426)**, коммит `16a01ae`, ветка `scope/ios`. [Подпись и загрузка](https://github.com/ivanstarwars8/NetworkPlatform/actions/runs/51971708393) прошли. В IPA входят PacketTunnelXray, PacketTunnelMihomo и ScopeWidget. На 16:11 UTC [проверка через App Store Connect](https://github.com/ivanstarwars8/NetworkPlatform/actions/runs/51973311577) вернула VALID и READY_FOR_BETA_TESTING. Декларация заполнена, группа oz автоматически получает все сборки. Предупреждение 90725 о необходимости SDK 27 с апреля 2027. Внешнее тестирование и публикация не запускались.
+
+- [Тесты Swift](https://github.com/ivanstarwars8/NetworkPlatform/actions/runs/51970918893) прошли без ошибок на Linux (776) и macOS (777). Проверены ссылки импорта и пять решений маршрутизации из документации. Эти тесты используют пакет из `98fe4d7`. После него менялась оболочка iOS, финальный код прошёл компиляцию при архивации для устройства.
+- [Руководство для провайдеров](Documentation/Providers/README.md) и [сценарии проверки на устройстве](Documentation/Apple/SCOPE_TEST.md). В Chromium автономное руководство прошло 42 проверки адресов, тесты двух вариантов копирования и скачивания, навигации и поиска, шесть размеров окна. Внешних запросов не было.
+- [Проверка интерфейса в симуляторе](https://github.com/ivanstarwars8/NetworkPlatform/actions/runs/51975009850) с тем же кодом приложения показала три варианта главной, настройки, конфигурацию, данные, инструменты и подтверждение подписки. [Системный диалог открытия ссылки](https://github.com/ivanstarwars8/NetworkPlatform/actions/runs/51971705538) проверен отдельно. В первом прогоне снимок главной был сделан до загрузки интерфейса. Симулятор без сетевых расширений, импорт с внешнего сервера не подтверждался.
+- Туннель на физическом iPhone, переход с 421, доступ к выбранной фотографии и работа при смене сети требуют проверки на устройстве. Ограничения ядра и поддерживаемые сценарии см. ниже.
+- Вариант 425 с предустановленными пейзажами остановлен до отправки в Apple. В 426 используется стекло на чёрном фоне. Собственные изображения добавляются долгим нажатием.
+
+### Предыдущая поставка 421
+
+iOS и iPadOS 17.0+, сборка 0.2.0 (421), коммит `10edd16`, ветка `scope/ios`. [Архив и загрузка](https://github.com/ivanstarwars8/NetworkPlatform/actions/runs/51965200386) прошли проверку IPA с обоими расширениями и виджетом. Имя в App Store Connect подтверждено. На 15:24 UTC [состояние сборки](https://github.com/ivanstarwars8/NetworkPlatform/actions/runs/51967792390) — VALID, MISSING_EXPORT_COMPLIANCE. Вопросы об экспорте оставлены владельцу. Публичный релиз и внешнее тестирование не запускались.
+
+- [Linux](https://github.com/ivanstarwars8/NetworkPlatform/actions/runs/51964441508/job/160664852930) — 772 теста Swift, [macOS](https://github.com/ivanstarwars8/NetworkPlatform/actions/runs/51964441508/job/160664852347) — 773, включая CryptoKit. Без ошибок и пропусков. Шаг проверки iOS в том же прогоне не принял параметр Swift driver. После исправления [отдельная проверка iOS и виджета](https://github.com/ivanstarwars8/NetworkPlatform/actions/runs/51964710466) прошла.
+- Мосты [Xray](https://github.com/ivanstarwars8/NetworkPlatform/actions/runs/51964357782) и [Mihomo](https://github.com/ivanstarwars8/NetworkPlatform/actions/runs/51964360785) прошли обычные тесты на Linux и C ABI. На проверке готовых файлов Xray принял 53 конфигурации и Mihomo 58, отклонённых нет. По семь вариантов заблокированы компиляторами. Тесты с детектором гонок воспроизвели известные проблемы в самих ядрах. Исключения по тестам зафиксированы в обоих workflow.
+- Интерфейс запущен в чистом симуляторе iPhone 17 Pro без расширений. [Проверки на физическом устройстве](Documentation/Apple/SCOPE_TEST.md), включая первый запуск, переключение движков и Wi-Fi, остаются открытыми.
 
 ## Historical status
 
