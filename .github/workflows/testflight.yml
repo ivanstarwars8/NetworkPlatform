@@ -19,6 +19,10 @@ name: TestFlight
 on:
   workflow_dispatch:
     inputs:
+      inspect_build:
+        description: Read internal TestFlight status for an existing build number only
+        type: string
+        required: false
       rename_draft_only:
         description: Rename the existing editable app draft to GO BULL Scope, without building
         type: boolean
@@ -43,7 +47,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ inputs.rename_draft_only && 'scope-name' || 'testflight' }}
+  group: ${{ inputs.inspect_build && 'scope-status' || inputs.rename_draft_only && 'scope-name' || 'testflight' }}
   cancel-in-progress: true
 
 env:
@@ -59,8 +63,26 @@ env:
   BUILD_NUMBER_BASE: "404"
 
 jobs:
+  inspect:
+    if: github.repository == 'ivanstarwars8/NetworkPlatform' && github.actor == github.repository_owner && inputs.inspect_build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read build and internal beta state
+        env:
+          SCOPE_STATUS_BUILD: ${{ inputs.inspect_build }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_KEY_BASE64: ${{ secrets.ASC_KEY_BASE64 }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          umask 077
+          export ASC_KEY_PATH="$(mktemp)"
+          trap 'rm -f "$ASC_KEY_PATH"' EXIT
+          printf '%s' "$ASC_KEY_BASE64" | base64 --decode > "$ASC_KEY_PATH"
+          python3 -I Tools/scope-status.py
   name-draft:
-    if: github.repository == 'ivanstarwars8/NetworkPlatform' && github.actor == github.repository_owner && inputs.rename_draft_only
+    if: github.repository == 'ivanstarwars8/NetworkPlatform' && github.actor == github.repository_owner && inputs.rename_draft_only && !inputs.inspect_build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -78,7 +100,7 @@ jobs:
           python3 -I Tools/scope-name.py --apply
   testflight:
     name: Scope iOS -> internal TestFlight
-    if: github.repository == 'ivanstarwars8/NetworkPlatform' && github.actor == github.repository_owner && inputs.rename_draft_only != true && (github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/testflight-'))
+    if: github.repository == 'ivanstarwars8/NetworkPlatform' && github.actor == github.repository_owner && inputs.rename_draft_only != true && !inputs.inspect_build && (github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/testflight-'))
     runs-on: macos-15-intel
     timeout-minutes: 120
     steps:
