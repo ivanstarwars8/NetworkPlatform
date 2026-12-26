@@ -44,12 +44,12 @@ private struct ScopeTileArtwork: ViewModifier {
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
             }
-            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: hero ? 29 : 21, style: .continuous))
             .overlay {
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .strokeBorder(LinearGradient(colors: [.white.opacity(0.42), .white.opacity(0.06),
-                                                        .white.opacity(0.09), .white.opacity(0.31)],
-                                                 startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 0.85)
+                RoundedRectangle(cornerRadius: hero ? 29 : 21, style: .continuous)
+                    .strokeBorder(LinearGradient(colors: [.white.opacity(0.32), .white.opacity(0.06),
+                                                        .white.opacity(0.09), .white.opacity(0.23)],
+                                                 startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 0.75)
                     .allowsHitTesting(false)
             }
             .contentShape(Rectangle())

@@ -57,18 +57,18 @@ capture() {
     sleep 18
     xcrun simctl io "$udid" screenshot "../Screens/$name.png"
 }
-capture config honey config
-capture home honey home
+capture config aurora config
+capture home aurora home
 capture home cyan blue
 capture home graphite graphite
 # Test the app's consent sheet without accepting iOS's separate open-URL alert.
-capture 'import?url=https%3A%2F%2Fexample.org%2Fsub%2Fdemo-001' honey provider
-capture settings honey settings
-capture data honey data
-capture tools honey tools
-capture smart honey smart
-capture doctor honey doctor
-capture session honey session
+capture 'import?url=https%3A%2F%2Fexample.org%2Fsub%2Fdemo-001' aurora provider
+capture settings aurora settings
+capture data aurora data
+capture tools aurora tools
+capture smart aurora smart
+capture doctor aurora doctor
+capture session aurora session
 xcrun simctl terminate "$udid" "$bundle"
 xcrun simctl shutdown "$udid"
 test "$(shasum ../Screens/*.png | cut -d' ' -f1 | sort -u | wc -l)" -eq 11

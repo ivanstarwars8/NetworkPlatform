@@ -17,7 +17,7 @@ final class ScopeDelegate: NSObject, UIApplicationDelegate {
 
 struct ScopeShell: View {
     @AppStorage("scope.appearance") private var theme = "dark"
-    @AppStorage("scope.accent") private var accent = "honey"
+    @AppStorage("scope.accent") private var accent = "aurora"
     @AppStorage("scope.language") private var language = "ru"
     @AppStorage("scope.haptics") private var haptics = true
     @AppStorage("scope.autorotate") private var rotate = false
@@ -36,6 +36,9 @@ struct ScopeShell: View {
 
     private var tint: Color {
         switch accent {
+        case "aurora": return Color(uiColor: UIColor { traits in
+            traits.userInterfaceStyle == .dark ? UIColor(red: 0.26, green: 0.94, blue: 0.91, alpha: 1) : UIColor(red: 0, green: 0.40, blue: 0.46, alpha: 1)
+        })
         case "honey":
             return Color(uiColor: UIColor { traits in
                 traits.userInterfaceStyle == .dark

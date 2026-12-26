@@ -49,8 +49,11 @@ public struct PacketPumpCounters: Hashable, Sendable, Codable {
     /// Times the read was paused because the queue was full (backpressure).
     public var inboundPauses: UInt64 = 0
     // Core -> device.
+    /// Nonempty bridge reads, including malformed batches and refused writes.
     public var outboundBatches: UInt64 = 0
+    /// Packets accepted by the system through a successful write.
     public var outboundPackets: UInt64 = 0
+    /// Payload bytes of the accepted packets, excluding framing.
     public var outboundBytes: UInt64 = 0
     public var outboundUnknownFamily: UInt64 = 0
     public var outboundTruncated: UInt64 = 0
@@ -323,11 +326,14 @@ public final class PacketPump: @unchecked Sendable {
             let written = packets.isEmpty ? true : io.writePackets(packets, families: families)
             update {
                 $0.outboundBatches &+= 1
-                $0.outboundPackets &+= UInt64(outcome.packets)
-                $0.outboundBytes &+= bytes
+                if written {
+                    $0.outboundPackets &+= UInt64(outcome.packets)
+                    $0.outboundBytes &+= bytes
+                } else {
+                    $0.outboundWriteFailures &+= 1
+                }
                 $0.outboundUnknownFamily &+= UInt64(outcome.unknownFamily)
                 if outcome.truncated { $0.outboundTruncated &+= 1 }
-                if !written { $0.outboundWriteFailures &+= 1 }
             }
         }
     }

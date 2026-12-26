@@ -34,15 +34,16 @@ final class XrayTunnelCompilerTests: XCTestCase {
             XCTAssertEqual(policy?["handshake"], .integer(1))
             XCTAssertEqual(policy?["connIdle"], .integer(120))
             let routing = rules(config)
-            guard routing.count == 5 else { return XCTFail("Missing tunnel rules") }
+            guard routing.count == 6 else { return XCTFail("Missing tunnel rules") }
             XCTAssertEqual(routing[0]["outboundTag"], .string("dns-out"))
-            XCTAssertEqual(routing[1]["inboundTag"], .array([.string("tun-in")]))
-            XCTAssertEqual(routing[1]["network"], .string("udp"))
-            XCTAssertEqual(routing[1]["outboundTag"], .string("block"))
-            XCTAssertEqual(routing[1]["port"], udp == .block443 ? .string("443") : nil)
-            XCTAssertEqual(routing[2]["inboundTag"], .array([.string("dns-internal")]))
+            XCTAssertEqual(routing[1]["outboundTag"], .string("dns-out"))
+            XCTAssertEqual(routing[2]["inboundTag"], .array([.string("tun-in")]))
+            XCTAssertEqual(routing[2]["network"], .string("udp"))
+            XCTAssertEqual(routing[2]["outboundTag"], .string("block"))
+            XCTAssertEqual(routing[2]["port"], udp == .block443 ? .string("443") : nil)
+            XCTAssertEqual(routing[3]["inboundTag"], .array([.string("dns-internal")]))
             let excluded = try XCTUnwrap(compiled.tunnel).excludedRoutes.map(\.cidr)
-            XCTAssertEqual(routing[3]["ip"]?.arrayValue?.compactMap(\.stringValue), excluded)
+            XCTAssertEqual(routing[4]["ip"]?.arrayValue?.compactMap(\.stringValue), excluded)
             XCTAssertTrue(excluded.contains("0.0.0.0/31"))
             XCTAssertTrue(excluded.contains("100.64.0.0/10"))
             XCTAssertTrue(excluded.contains("fd7a:115c:a1e0::/48"))
@@ -75,27 +76,53 @@ final class XrayTunnelCompilerTests: XCTestCase {
         XCTAssertEqual(config["policy"]?["levels"]?["0"]?["connIdle"], .integer(30), "packet tunnel options use the mobile profile")
 
         let routing = rules(config)
-        XCTAssertEqual(routing.count, 4)
+        guard routing.count == 5 else { return XCTFail("Missing tunnel rules") }
         // 1: every UDP/53 from the tunnel, whatever the address, goes to the core's DNS.
         XCTAssertEqual(routing[0]["inboundTag"], .array([.string("tun-in")]))
         XCTAssertEqual(routing[0]["port"], .string("53"))
         XCTAssertEqual(routing[0]["network"], .string("udp"))
         XCTAssertNil(routing[0]["ip"], "hijack is not limited to the tunnel's resolver addresses")
         XCTAssertEqual(routing[0]["outboundTag"], .string("dns-out"))
-        // 2: the resolver's own queries go through the proxy, not to a system resolver.
-        XCTAssertEqual(routing[1]["inboundTag"], .array([.string("dns-internal")]))
-        XCTAssertEqual(routing[1]["outboundTag"], .string("proxy-0000"))
-        // 3: server address and local ranges go direct, the same list the system excludes.
-        XCTAssertEqual(routing[2]["outboundTag"], .string("direct"))
-        let direct = try XCTUnwrap(routing[2]["ip"]?.arrayValue).compactMap(\.stringValue)
+        // 2: only TCP/53 to the virtual resolvers is intercepted.
+        XCTAssertEqual(routing[1]["inboundTag"], .array([.string("tun-in")]))
+        XCTAssertEqual(routing[1]["port"], .string("53"))
+        XCTAssertEqual(routing[1]["network"], .string("tcp"))
+        XCTAssertEqual(routing[1]["ip"], .array([.string("198.18.0.2/32"), .string("fd66:6e70::2/128")]))
+        XCTAssertEqual(routing[1]["outboundTag"], .string("dns-out"))
+        // 3: the resolver's own queries go through the proxy, not to a system resolver.
+        XCTAssertEqual(routing[2]["inboundTag"], .array([.string("dns-internal")]))
+        XCTAssertEqual(routing[2]["outboundTag"], .string("proxy-0000"))
+        // 4: server address and local ranges go direct, the same list the system excludes.
+        XCTAssertEqual(routing[3]["outboundTag"], .string("direct"))
+        let direct = try XCTUnwrap(routing[3]["ip"]?.arrayValue).compactMap(\.stringValue)
         XCTAssertEqual(direct, plan.excludedRoutes.map(\.cidr))
         XCTAssertEqual(direct.first, "192.0.2.1/32")
         for route in TunnelAddressing.localRoutes {
             XCTAssertTrue(direct.contains(route.cidr), route.cidr)
         }
-        // 4: everything else through the proxy.
-        XCTAssertEqual(routing[3]["outboundTag"], .string("proxy-0000"))
+        // 5: everything else through the proxy.
+        XCTAssertEqual(routing[4]["outboundTag"], .string("proxy-0000"))
         XCTAssertEqual(plan.remoteAddress, "192.0.2.1")
+    }
+
+    func testTCPFallbackUsesVirtualIPv4OnlyAndPreservesCustomUpstreams() throws {
+        var addressing = TunnelAddressing.standard
+        addressing.ipv4Address = "198.18.1.1"
+        addressing.dnsIPv4Address = "198.18.1.2"
+        addressing.ipv6Address = nil
+        addressing.ipv6PrefixLength = nil
+        addressing.dnsIPv6Address = nil
+        let upstreams = ["tcp://9.9.9.9", "https://dns.example/dns-query"]
+        var options = XrayCompileOptions.packetTunnel(dnsServers: upstreams, addressing: addressing)
+        options.dnsFollowsRules = true
+        let node = try importer.importLink(link).outbound
+        let config = try XCTUnwrap(XrayConfigCompiler(options: options).compile(profile([node])).config)
+        XCTAssertEqual(config["dns"]?["servers"]?.arrayValue?.compactMap(\.stringValue), upstreams)
+        let routing = rules(config)
+        let tcp = try XCTUnwrap(routing.first { $0["network"] == .string("tcp") })
+        XCTAssertEqual(tcp["ip"], .array([.string("198.18.1.2/32")]))
+        XCTAssertEqual(tcp["outboundTag"], .string("dns-out"))
+        XCTAssertFalse(routing.contains { $0["inboundTag"] == .array([.string("dns-internal")]) })
     }
 
     func testTunnelAddressesStayInsideTheTunnel() {
@@ -116,8 +143,9 @@ final class XrayTunnelCompilerTests: XCTestCase {
         let compilation = XrayConfigCompiler(options: .packetTunnel()).compile(profile([a, b], groups: [group], selected: "auto"))
         let config = try XCTUnwrap(compilation.config)
         let routing = rules(config)
-        XCTAssertEqual(routing[1]["balancerTag"], .string("group-0000"))
-        XCTAssertEqual(routing[3]["balancerTag"], .string("group-0000"))
+        guard routing.count == 5 else { return XCTFail("Missing tunnel rules") }
+        XCTAssertEqual(routing[2]["balancerTag"], .string("group-0000"))
+        XCTAssertEqual(routing[4]["balancerTag"], .string("group-0000"))
         let plan = try XCTUnwrap(compilation.tunnel)
         XCTAssertEqual(Array(plan.excludedRoutes.prefix(2)), [TunnelRoute.host("192.0.2.1"), TunnelRoute.host("2001:db8::7")])
         XCTAssertEqual(plan.excludedRoutes[1].cidr, "2001:db8::7/128")

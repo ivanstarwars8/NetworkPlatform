@@ -18,9 +18,10 @@ private struct StyleValues: Codable, Equatable, Sendable {
     }
 
     enum Accent: String, Codable, Sendable {
-        case honey, graphite, blue, lime, orange, pink, cyan
+        case aurora, honey, graphite, blue, lime, orange, pink, cyan
         var title: String {
             switch self {
+            case .aurora: return "Сияние"
             case .honey: return "Мёд"
             case .graphite: return "Графит"
             case .blue: return "Синий"
@@ -40,7 +41,7 @@ private struct StyleValues: Codable, Equatable, Sendable {
     static var local: Self {
         let defaults = UserDefaults.standard
         return Self(theme: Theme(rawValue: defaults.string(forKey: "scope.appearance") ?? "") ?? .dark,
-                    accent: Accent(rawValue: defaults.string(forKey: "scope.accent") ?? "") ?? .honey,
+                    accent: Accent(rawValue: defaults.string(forKey: "scope.accent") ?? "") ?? .aurora,
                     haptics: defaults.object(forKey: "scope.haptics") as? Bool ?? true,
                     liveTiles: defaults.object(forKey: "engine.tiles") as? Bool ?? true)
     }

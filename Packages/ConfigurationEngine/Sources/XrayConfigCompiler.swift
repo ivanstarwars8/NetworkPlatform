@@ -376,13 +376,23 @@ public struct XrayConfigCompiler: Sendable {
         }
         var rules: [JSONValue] = []
         if let plan = tunnelPlan {
-            // Every DNS query the system or an app sends into the tunnel, to any address, is answered by
-            // the core's resolver; nothing reaches a resolver outside the tunnel.
+            // UDP DNS from the tunnel always uses the core's resolver.
             rules.append(.object([
                 "type": .string("field"),
                 "inboundTag": .array([.string(XrayConfigCompiler.tunInboundTag)]),
                 "network": .string("udp"),
                 "port": .string("53"),
+                "outboundTag": .string(XrayConfigCompiler.dnsOutboundTag),
+            ]))
+            // iOS can retry DNS over TCP. The virtual resolver addresses have no upstream
+            // listener. Limit this rule to those hosts so other TCP destinations still
+            // follow the user's routing policy, including the resolver's own TCP queries.
+            rules.append(.object([
+                "type": .string("field"),
+                "inboundTag": .array([.string(XrayConfigCompiler.tunInboundTag)]),
+                "network": .string("tcp"),
+                "port": .string("53"),
+                "ip": .array(plan.addressing.dnsServers.map { .string(TunnelRoute.host($0).cidr) }),
                 "outboundTag": .string(XrayConfigCompiler.dnsOutboundTag),
             ]))
             if let udp = options.tunnelOverrides?.udp, udp != .allow {

@@ -291,7 +291,7 @@ struct ScopeAppearanceView: View {
     @Environment(\.colorScheme) private var colorScheme
     @AppStorage("scope.appearance") private var theme = "dark"
     @AppStorage("scope.photoTiles") private var photoTiles = true
-    @AppStorage("scope.accent") private var accent = "honey"
+    @AppStorage("scope.accent") private var accent = "aurora"
 
     var body: some View {
         Form {
@@ -308,6 +308,7 @@ struct ScopeAppearanceView: View {
                 Text("Если выключить фотографии, на главном экране останутся стеклянные плитки. Чтобы выбрать своё фото, удерживайте плитку на главной.")
             }
             Section("Акцент") {
+                swatch("Сияние", "aurora", Color(red: 0.26, green: 0.94, blue: 0.91))
                 swatch("Мёд", "honey", colorScheme == .dark
                        ? Color(red: 1, green: 181 / 255, blue: 116 / 255)
                        : Color(red: 171 / 255, green: 78 / 255, blue: 36 / 255))

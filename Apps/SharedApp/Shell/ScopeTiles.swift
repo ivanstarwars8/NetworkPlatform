@@ -49,7 +49,7 @@ struct ScopeTiles: View {
     @Environment(\.horizontalSizeClass) private var widthClass
     @ScaledMetric private var unit: CGFloat = 82
     private var side: CGFloat { max(unit, widthClass == .regular ? 97 : 82) }
-    private var double: CGFloat { side * 2 + 7 }
+    private var double: CGFloat { side * 2 + 9 }
     private var shouldFlip: Bool {
         liveTiles && !reduceMotion && !voiceOver && scene == .active &&
             !ProcessInfo.processInfo.isLowPowerModeEnabled && (phase == .connected || library.selectedProfile?.sourceInfo != nil)
@@ -58,7 +58,7 @@ struct ScopeTiles: View {
     private var engines: String { library.availableEngines.map(\.displayName).joined(separator: " + ") }
 
     var body: some View {
-        VStack(spacing: 7) {
+        VStack(spacing: 9) {
             header
             if size.isAccessibilitySize {
                 smart
@@ -76,19 +76,19 @@ struct ScopeTiles: View {
                 tests
                 diagnostics
             } else {
-                HStack(alignment: .top, spacing: 7) {
-                    VStack(spacing: 7) {
+                HStack(alignment: .top, spacing: 9) {
+                    VStack(spacing: 9) {
                         smart
-                        HStack(spacing: 7) { rules; engine }
+                        HStack(spacing: 9) { rules; engine }
                         doctor
-                        HStack(spacing: 7) { profiles; automation }
+                        HStack(spacing: 9) { testsShortcut; automation }
                     }
                     .frame(maxWidth: .infinity)
-                    VStack(spacing: 7) {
-                        HStack(spacing: 7) { subscriptions; dns }
+                    VStack(spacing: 9) {
                         traffic
+                        HStack(spacing: 9) { subscriptions; dns }
                         source
-                        HStack(spacing: 7) { leaks; session }
+                        HStack(spacing: 9) { leaks; session }
                     }
                     .frame(maxWidth: .infinity)
                 }
@@ -107,35 +107,41 @@ struct ScopeTiles: View {
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 0) {
-                Image("BullMark").resizable().frame(width: 32, height: 32).clipShape(RoundedRectangle(cornerRadius: 6))
-                    .accessibilityHidden(true).padding(.trailing, 9)
-                Text(verbatim: "GO BULL SMART ENGINE")
-                    .font(.footnote.weight(.semibold)).tracking(1.1).minimumScaleFactor(0.65).lineLimit(1)
-                Spacer(minLength: 4)
-                Button { scan = true } label: {
-                    Image(systemName: "qrcode.viewfinder").frame(width: 44, height: 44)
+        VStack(alignment: .leading, spacing: 15) {
+            HStack(spacing: 10) {
+                Image("BullMark").resizable().frame(width: 42, height: 42)
+                    .clipShape(RoundedRectangle(cornerRadius: 12)).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(verbatim: "Go Bull").font(.title2.weight(.semibold))
+                    Text(verbatim: "Smart Engine").font(.footnote.weight(.medium)).foregroundStyle(.secondary)
+                }.lineLimit(1).minimumScaleFactor(0.7)
+                Spacer(minLength: 0)
+                HStack(spacing: 0) {
+                    Button { scan = true } label: {
+                        Image(systemName: "qrcode.viewfinder").frame(width: 46, height: 46)
+                    }.accessibilityLabel("Сканировать")
+                    Button { showingImport = true } label: {
+                        Image(systemName: "plus").frame(width: 46, height: 46)
+                    }.accessibilityLabel("Добавить профиль")
                 }
-                .accessibilityLabel("Сканировать")
-                Button { showingImport = true } label: {
-                    Image(systemName: "plus").frame(width: 44, height: 44)
-                }
-                .accessibilityLabel("Добавить профиль")
+                .font(.title3.weight(.medium))
+                .background(.ultraThinMaterial, in: Capsule())
+                .overlay(Capsule().strokeBorder(.white.opacity(0.13)))
             }
-            .font(.title2.weight(.light))
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 18) {
-                    Text("главная").accessibilityAddTraits(.isHeader)
-                    Button("профили") { page = .profiles }.foregroundStyle(Color.bykSecondaryInk.opacity(0.65))
-                    Button("диагностика") { page = .diagnostics }.foregroundStyle(Color.bykSecondaryInk.opacity(0.65))
-                    Button("проверки") { page = .tools }.foregroundStyle(Color.bykSecondaryInk.opacity(0.65))
+                HStack(alignment: .firstTextBaseline, spacing: 21) {
+                    Text("Обзор").foregroundStyle(Color.bykInk).font(.largeTitle.weight(.semibold)).accessibilityAddTraits(.isHeader)
+                    Button("Профили") { page = .profiles }
+                    Button("Проверки") { page = .tools }
+                    Button("Диагностика") { page = .diagnostics }
                 }
-                .font(.system(size: 52, weight: .light)).tracking(-1.6)
+                .foregroundStyle(Color.bykSecondaryInk)
+                .font(.title3.weight(.medium))
+                .tracking(-0.4)
             }
         }
         .foregroundStyle(Color.bykInk)
-        .padding(.bottom, 9)
+        .padding(.bottom, 8)
     }
 
     private var selectedNode: Outbound? {
@@ -154,7 +160,7 @@ struct ScopeTiles: View {
     }
     private var smart: some View {
         let detail = selectedNode.map { ProfileLibraryModel.name(of: $0) } ?? library.selectedProfile?.name ?? "Страна и избранное"
-        return tile(.smart, back ? "Сервер" : "Smart Connect", back ? "server.rack" : "globe.europe.africa", back ? detail : country)
+        return tile(.smart, back ? "Сервер" : "Smart Connect", back ? "server.rack" : "location.north.fill", back ? detail : country)
     }
     private var source: some View {
         let info = library.selectedProfile?.sourceInfo
@@ -181,11 +187,12 @@ struct ScopeTiles: View {
     private var automation: some View {
         shortcut(.automation, "Авто", tunnel.automation.connectOnDemand ? "bolt.fill" : "bolt")
     }
+    private var testsShortcut: some View { shortcut(.tools, "Проверки", "gauge.with.dots.needle.67percent") }
     private var profiles: some View { shortcut(.profiles, "Профили", "square.stack.3d.up") }
     private var traffic: some View {
         let detail = tunnel.traffic.map { "↓ " + UnitFormat.bytes($0.downlinkBytes) + "  ↑ " + UnitFormat.bytes($0.uplinkBytes) }
         return tile(.traffic, back && detail != nil ? "За сессию" : "Трафик",
-                    back ? "arrow.down.arrow.up" : "waveform.path.ecg", back ? detail : rate)
+                    back ? "arrow.down.arrow.up" : "waveform.path.ecg", back ? detail : (rate ?? "Нет активной сессии"))
     }
     private var tests: some View { wide(.tools, "Проверки", "gauge.with.dots.needle.67percent", "TCP · DNS · TLS") }
     private var diagnostics: some View { wide(.diagnostics, "Диагностика", "stethoscope", engines) }
@@ -207,17 +214,34 @@ struct ScopeTiles: View {
     private func tile(_ target: ScopeTilePage, _ title: LocalizedStringKey,
                       _ symbol: String, _ detail: String?) -> some View {
         Button { page = target } label: {
-            VStack(alignment: .leading, spacing: 4) {
-                Image(systemName: symbol).font(.system(size: 45, weight: .light))
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                Text(title).font(.title3).minimumScaleFactor(0.8)
+            VStack(alignment: .leading, spacing: 5) {
+                HStack {
+                    Image(systemName: symbol).font(.title2.weight(.medium))
+                    Spacer()
+                    Image(systemName: "arrow.up.right").font(.footnote.weight(.semibold)).opacity(0.75)
+                }
+                Spacer(minLength: 0)
+                if target == .traffic {
+                    TrafficTrace(speed: throughput?.downBitsPerSecond).frame(height: 42)
+                }
+                Text(title).font(.headline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.75)
                 if let detail {
                     Text(LocalizedStringKey(detail)).font(.caption.monospacedDigit())
-                        .lineLimit(2).minimumScaleFactor(0.78)
+                        .lineLimit(2).minimumScaleFactor(0.74).foregroundStyle(.white.opacity(0.89))
                 }
             }
-            .shadow(color: .black.opacity(0.45), radius: 3)
-            .padding(13)
+            .padding(15)
+            .background {
+                if target == .smart {
+                    GeometryReader { geo in
+                        Image(systemName: "globe.europe.africa.fill").resizable().scaledToFit()
+                            .frame(width: geo.size.width * 0.81)
+                            .foregroundStyle(.white.opacity(0.21))
+                            .rotationEffect(.degrees(-20))
+                            .position(x: geo.size.width * 0.84, y: geo.size.height * 0.26)
+                    }.accessibilityHidden(true)
+                }
+            }
             .frame(maxWidth: .infinity, minHeight: double, maxHeight: double, alignment: .leading)
             .contentShape(Rectangle())
         }
@@ -230,13 +254,13 @@ struct ScopeTiles: View {
         Button { page = target } label: {
             HStack(spacing: 3) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(title).font(.callout).minimumScaleFactor(0.72)
+                    Text(title).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.72)
                     Text(LocalizedStringKey(detail)).font(.caption).lineLimit(2).minimumScaleFactor(0.75)
                 }
                 Spacer(minLength: 0)
                 Image(systemName: symbol).font(.title3.weight(.light))
             }
-            .padding(9)
+            .padding(12)
             .frame(maxWidth: .infinity, minHeight: side, alignment: .leading)
             .contentShape(Rectangle())
         }
@@ -247,8 +271,8 @@ struct ScopeTiles: View {
     private func shortcut(_ target: ScopeTilePage, _ title: LocalizedStringKey, _ symbol: String) -> some View {
         Button { page = target } label: {
             VStack(spacing: 10) {
-                Image(systemName: symbol).font(.title2.weight(.light))
-                Text(title).font(.caption).lineLimit(size.isAccessibilitySize ? 2 : 1).minimumScaleFactor(0.7)
+                Image(systemName: symbol).font(.title2.weight(.regular))
+                Text(title).font(.caption.weight(.medium)).lineLimit(size.isAccessibilitySize ? 2 : 1).minimumScaleFactor(0.7)
             }
             .padding(5)
             .frame(maxWidth: .infinity, minHeight: side)
@@ -309,7 +333,7 @@ struct ThumbControl: View {
             layout {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(LocalizedStringKey(phase.stateWord))
-                        .font(.largeTitle.weight(.light)).minimumScaleFactor(0.65)
+                        .font(.title.weight(.semibold)).minimumScaleFactor(0.65)
                     if needsProfile {
                         Text("Добавить профиль").font(.subheadline)
                     } else if let action = phase.actionTitle {
@@ -329,8 +353,8 @@ struct ThumbControl: View {
                 .frame(width: 72, height: 72)
                 .background {
                     if opaque { Circle().fill(Color(white: 0.15)) }
-                    else if #available(iOS 26, *) { Color.clear.glassEffect(.regular.interactive(), in: .circle) }
-                    else { Circle().fill(.ultraThinMaterial).environment(\.colorScheme, .light).opacity(0.56) }
+                    else if #available(iOS 26, *) { Color.clear.glassEffect(.clear.interactive(), in: .circle) }
+                    else { Circle().fill(.ultraThinMaterial).opacity(0.72) }
                 }
                 .overlay(Circle().strokeBorder(LinearGradient(colors: [.white.opacity(0.9), .white.opacity(0.12),
                                                                        .white.opacity(0.72)],
@@ -338,7 +362,7 @@ struct ThumbControl: View {
                 .shadow(color: .black.opacity(0.16), radius: 10, y: 4)
             }
             .padding(15)
-            .frame(maxWidth: .infinity, minHeight: 116, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: 104, alignment: .leading)
             .contentShape(Rectangle())
         }
         .disabled(phase.action == .none || starting)

@@ -158,14 +158,48 @@ final class PacketPumpTests: XCTestCase {
         XCTAssertEqual(pump.counters.inboundRejected, 0)
     }
 
-    func testWriteFailuresOfTheSystemAreCounted() {
+    func testRefusedWriteCountsOneFailureAndNoDeliveredPacketsOrBytes() {
         let (bridge, io) = makeRunning()
         io.writeResult = false
         let pump = PacketPump(bridge: bridge, io: io, configuration: quickConfiguration()) { _ in }
         pump.start()
-        bridge.queueOutbound([packet(version: 4, size: 20, fill: 1)])
-        XCTAssertTrue(eventually { pump.counters.outboundWriteFailures == 1 })
+        bridge.queueOutbound([packet(version: 4, size: 20, fill: 1),
+                              packet(version: 6, size: 80, fill: 2),
+                              packet(version: 7, size: 40, fill: 3)])
+        XCTAssertTrue(eventually { pump.counters.outboundBatches == 1 })
         XCTAssertTrue(pump.stop())
+        let counters = pump.counters
+        XCTAssertEqual(io.writtenPackets().count, 2, "the fake records attempted writes")
+        XCTAssertEqual(counters.outboundWriteFailures, 1)
+        XCTAssertEqual(counters.outboundUnknownFamily, 1)
+        XCTAssertEqual(counters.outboundPackets, 0)
+        XCTAssertEqual(counters.outboundBytes, 0)
+    }
+
+    func testDeliveredCountersSurviveRefusalAndResumeOnNextSuccessfulWrite() {
+        let (bridge, io) = makeRunning()
+        let pump = PacketPump(bridge: bridge, io: io, configuration: quickConfiguration()) { _ in }
+        pump.start()
+        // Wait for accounting under the pump lock before switching the fake's answer.
+        bridge.queueOutbound([packet(version: 4, size: 40, fill: 1)])
+        XCTAssertTrue(eventually { pump.counters.outboundBatches == 1 })
+
+        io.writeResult = false
+        bridge.queueOutbound([packet(version: 6, size: 1200, fill: 2)])
+        XCTAssertTrue(eventually { pump.counters.outboundBatches == 2 })
+        let afterFailure = pump.counters
+        XCTAssertEqual(afterFailure.outboundPackets, 1)
+        XCTAssertEqual(afterFailure.outboundBytes, 40)
+        XCTAssertEqual(afterFailure.outboundWriteFailures, 1)
+
+        io.writeResult = true
+        bridge.queueOutbound([packet(version: 6, size: 60, fill: 3), packet(version: 4, size: 100, fill: 4)])
+        XCTAssertTrue(eventually { pump.counters.outboundBatches == 3 })
+        XCTAssertTrue(pump.stop())
+        let counters = pump.counters
+        XCTAssertEqual(counters.outboundPackets, 3)
+        XCTAssertEqual(counters.outboundBytes, 200)
+        XCTAssertEqual(counters.outboundWriteFailures, 1)
     }
 
     func testRepeatedStartStopLeavesNoThreadsBlocked() {
