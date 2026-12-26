@@ -78,7 +78,9 @@ public final class ProfileStore {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             let encoder = JSONEncoder()
             encoder.outputFormatting = [.sortedKeys]
-            try encoder.encode(library).write(to: fileURL, options: [.atomic])
+            let data = try encoder.encode(library)
+            guard data.count <= Self.maximumFileBytes else { throw ProfileStoreError("too many profiles") }
+            try data.write(to: fileURL, options: [.atomic])
         } catch {
             throw ProfileStoreError("saving the profile file failed (\(type(of: error)))")
         }
@@ -311,5 +313,98 @@ extension Outbound {
         default: break
         }
         return values.compactMap { $0?.secretReference }
+    }
+}
+
+extension ProfileStore {
+    /// Remove all profiles in a single file transaction. Keychain items remain
+    /// available if the user has no space for the new file.
+    public func removeAll() throws {
+        let previous = library
+        library = Library(version: Library.currentVersion, profiles: [], selectedProfileID: nil)
+        do {
+            try save()
+        } catch {
+            library = previous
+            throw error
+        }
+        for reference in previous.profiles.flatMap({ Self.secretReferences(of: $0) }) {
+            secrets.removeSecret(for: reference)
+        }
+    }
+
+    /// The caller seals the result in memory. Never write these profiles to a file.
+    func portableProfiles() throws -> [Profile] {
+        func inline(_ value: SecretValue?) throws -> SecretValue? {
+            guard case let .reference(reference)? = value else { return value }
+            guard let text = secrets.secret(for: reference) else {
+                throw ProfileStoreError("a credential is missing")
+            }
+            return .inline(text)
+        }
+        return try library.profiles.map { profile in
+            var copy = profile
+            copy.outbounds = try profile.outbounds.map { item in
+                var server = item
+                server.credentials.userID = try inline(item.credentials.userID)
+                server.credentials.password = try inline(item.credentials.password)
+                server.credentials.privateKey = try inline(item.credentials.privateKey)
+                server.credentials.preSharedKey = try inline(item.credentials.preSharedKey)
+                if case .hysteria2(var options) = item.settings, var obfuscation = options.obfuscation,
+                   let password = try inline(obfuscation.password) {
+                    obfuscation.password = password
+                    options.obfuscation = obfuscation
+                    server.settings = .hysteria2(options)
+                }
+                switch item.stream.transport {
+                case .quic(var options):
+                    options.key = try inline(options.key)
+                    server.stream.transport = .quic(options)
+                case .kcp(var options):
+                    options.seed = try inline(options.seed)
+                    server.stream.transport = .kcp(options)
+                default: break
+                }
+                return server
+            }
+            return copy
+        }
+    }
+
+    /// Imported identifiers and keychain references must never address this device's data.
+    /// Add fresh profiles in one transaction. Keep local selection when merging libraries.
+    func appendPortable(_ profiles: [Profile], selected: UUID?, choices: [String: ServerChoice],
+                        rename: Bool) throws -> [Profile] {
+        guard Set(profiles.map(\.id)).count == profiles.count, profiles.allSatisfy({
+            $0.schemaVersion == Profile.currentSchemaVersion && !$0.outbounds.isEmpty &&
+            $0.validate().isEmpty && Self.secretReferences(of: $0).isEmpty
+        }) else { throw ProfileStoreError("invalid server archive") }
+        let previous = library
+        var written: [SecretReference] = []
+        var appended: [Profile] = []
+        let policy = ProfileImportPolicy(rename: rename)
+        do {
+            for source in profiles {
+                var copy = policy.applyingNames(to: source, in: library.profiles)
+                copy.id = UUID()
+                copy.outbounds = try storeSecrets(of: copy, prefix: copy.id.uuidString, written: &written)
+                library.profiles.append(copy)
+                appended.append(copy)
+                if previous.selectedProfileID == nil, source.id == selected {
+                    library.selectedProfileID = copy.id
+                }
+                if let choice = choices[source.id.uuidString] {
+                    if library.choices == nil { library.choices = [:] }
+                    library.choices?[copy.id.uuidString] = Self.effectiveChoice(choice, of: copy)
+                }
+            }
+            if library.selectedProfileID == nil { library.selectedProfileID = library.profiles.first?.id }
+            if !appended.isEmpty { try save() }
+            return appended
+        } catch {
+            written.forEach { secrets.removeSecret(for: $0) }
+            library = previous
+            throw error
+        }
     }
 }

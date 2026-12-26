@@ -35,10 +35,10 @@ enum TunnelIntentActions {
         await tunnel.refresh()
         if tunnel.phase == .connected { return "Уже подключено." }
         guard tunnel.isInstalled else {
-            throw TunnelIntentError(message: "VPN ещё не настроен. Откройте «Бык» и подключитесь один раз — система попросит разрешение.")
+            throw TunnelIntentError(message: "Туннель ещё не настроен. Откройте «GO BULL Scope» и подключитесь один раз — система попросит разрешение.")
         }
         if let blocker = library.connectBlocker {
-            throw TunnelIntentError(message: "\(blocker) Это делается в приложении «Бык».")
+            throw TunnelIntentError(message: "\(blocker) Это делается в приложении «GO BULL Scope».")
         }
         await tunnel.connect(using: library)
         if let error = library.lastError ?? tunnel.lastError {
@@ -103,7 +103,7 @@ enum TunnelIntentActions {
         case (.disconnected, .disconnected), (.disconnected, .notConfigured): return "Отключено."
         case (.connected, .disconnected):
             let reason = tunnel.lastDisconnectError.map { " \($0)" } ?? ""
-            return "Не подключилось.\(reason) Откройте «Бык», чтобы увидеть подробности."
+            return "Не подключилось.\(reason) Откройте «GO BULL Scope», чтобы увидеть подробности."
         default:
             return "\(tunnel.phase.stateWord)… Состояние ещё меняется."
         }
@@ -112,7 +112,7 @@ enum TunnelIntentActions {
 
 struct ConnectTunnelIntent: AppIntent {
     static let title: LocalizedStringResource = "Подключить"
-    static let description = IntentDescription("Подключает туннель с выбранным в «Быке» профилем.")
+    static let description = IntentDescription("Подключает туннель с выбранным в «GO BULL Scope» профилем.")
     static let openAppWhenRun = false
 
     @MainActor

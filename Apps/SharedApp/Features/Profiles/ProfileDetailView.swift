@@ -261,7 +261,7 @@ struct ProfileDetailView: View {
             if tested == 0 {
                 return "Задержку этих серверов покажет движок после подключения: они работают поверх UDP."
             }
-            return "«Проверить» измеряет время TCP-соединения с адресом сервера (до \(ConnectProbePlan.maximumServers) серверов). Это расстояние по сети, без рукопожатия прокси; точнее покажет движок после подключения."
+            return "«Проверить» измеряет время соединения с адресом сервера (до \(ConnectProbePlan.maximumServers) серверов). Это расстояние по сети, без рукопожатия прокси; точнее покажет движок после подключения."
         }
         return "Выбор применится при следующем подключении."
     }
@@ -335,7 +335,7 @@ struct LatencyLabel: View {
                         .font(.byk(.footnote, weight: .medium))
                         .foregroundStyle(Color.bykAlert)
                 }
-                Text(latency.source == .engine ? "движок" : "TCP")
+                Text(latency.source == .engine ? "движок" : "проба")
                     .font(.bykCaption)
                     .foregroundStyle(Color.bykSecondaryInk)
             }

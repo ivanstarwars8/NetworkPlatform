@@ -22,6 +22,12 @@ struct ConnectionScreen: View {
     @State private var throughput: Throughput?
     @State private var showingImport = false
 
+    #if os(iOS)
+    @State private var scan = false
+    @State private var pendingQR = ""
+    @State private var confirmQR = false
+    #endif
+
     private var phase: ConnectionPhase { tunnel.phase }
 
     /// Sampling runs only for this combination; any change restarts or ends the task.
@@ -35,6 +41,18 @@ struct ConnectionScreen: View {
 
     var body: some View {
         List {
+            #if os(iOS)
+            Section {
+                ScopeTiles(phase: phase, throughput: throughput, showingImport: $showingImport)
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
+                    .plainListRow()
+            }
+            if library.selectedProfile != nil { profileSection }
+            if let profile = library.selectedProfile {
+                EngineChoiceSection(profile: profile, isLocked: phase.action != .connect)
+            }
+            #else
             Section {
                 HornConnectControl(
                     phase: phase,
@@ -65,6 +83,7 @@ struct ConnectionScreen: View {
                 profileSection
             }
 
+            #endif
             let messages = self.messages
             if !messages.isEmpty {
                 Section {
@@ -77,7 +96,30 @@ struct ConnectionScreen: View {
             }
         }
         .bykGroupedList()
+        #if os(iOS)
+        .navigationTitle("GO BULL Scope")
+        .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Button { scan = true } label: { Label("Сканировать", systemImage: "qrcode.viewfinder") }
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                Button { showingImport = true } label: { Label("Добавить профиль", systemImage: "plus") }
+            }
+        }
+        .sheet(isPresented: $scan, onDismiss: { confirmQR = !pendingQR.isEmpty }) {
+            ScopeQRScanner { pendingQR = $0 }
+        }
+        .alert("Импортировать профиль?", isPresented: $confirmQR) {
+            Button("Отмена", role: .cancel) { pendingQR = "" }
+            Button("Импортировать") {
+                let text = pendingQR
+                pendingQR = ""
+                Task { _ = await library.importText(text) }
+            }
+        } message: { Text("Адрес подписки будет запрошен по сети. Продолжайте только для доверенного QR-кода.") }
+        #else
         .navigationTitle("Подключение")
+        #endif
         .sheet(isPresented: $showingImport) {
             ImportView(isPresented: $showingImport)
                 .environmentObject(library)

@@ -19,6 +19,7 @@ import DomainModels
 import EngineSelection
 import Foundation
 import ProfileLibrary
+import RoutingPolicy
 
 /// A compiled start and what identifies it: the request for the hand-off, the attempt for the supervisor, and
 /// the stored profile it was compiled from (recorded as last known good when the start proves itself).
@@ -158,7 +159,11 @@ final class ProfileLibraryModel: ObservableObject {
     /// or a subscription body. Returns `true` when a profile was added.
     @discardableResult
     func importText(_ text: String) async -> Bool {
-        guard let store = store else { return false }
+        guard let store = store, !isImporting else { return false }
+        let policy = ProfileImportPolicy(
+            overwrite: UserDefaults.standard.bool(forKey: "scope.overwrite"),
+            rename: UserDefaults.standard.bool(forKey: "scope.rename")
+        )
         isImporting = true
         defer { isImporting = false }
         importNotices = []
@@ -166,12 +171,39 @@ final class ProfileLibraryModel: ObservableObject {
             switch try ImportInput.classify(text) {
             case let .subscriptionURL(url):
                 guard let subscriptions = subscriptions else { return false }
-                let added = try await subscriptions.add(url: url)
+                if policy.overwrite, let match = profiles.first(where: { SubscriptionManager.url(of: $0)?.absoluteString == url.absoluteString }) {
+                    guard !refreshingSubscriptions.contains(match.id) else {
+                        lastError = "Подписка уже обновляется."
+                        return false
+                    }
+                    refreshingSubscriptions.insert(match.id)
+                    defer { refreshingSubscriptions.remove(match.id) }
+                    let outcome = await subscriptions.refresh(match.id)
+                    publish()
+                    if case let .failed(message) = outcome {
+                        lastError = "Подписка не обновлена. " + message
+                        return false
+                    }
+                    lastError = nil
+                    importNotices = [ProfileNotice(.info, "Обновлена существующая подписка.")]
+                    return true
+                }
+                let added = try await subscriptions.add(url: url, policy: policy)
                 importNotices = added.notices
             case let other:
                 let result = try ProfileImporter().importOffline(other)
-                try store.add(result.profile)
-                importNotices = result.notices
+                if let match = policy.replacement(for: result.profile, in: profiles) {
+                    let replacement = SubscriptionMerger.merge(
+                        stored: match, fresh: result.profile, edits: SubscriptionEdits()
+                    ).profile
+                    try store.replace(policy.applyingNames(to: replacement, in: profiles.filter { $0.id != match.id }))
+                    supportCache[match.id] = nil
+                    health[match.id] = nil
+                    importNotices = result.notices + [ProfileNotice(.info, "Серверы существующего профиля обновлены.")]
+                } else {
+                    try store.add(policy.applyingNames(to: result.profile, in: profiles))
+                    importNotices = result.notices
+                }
             }
             lastError = nil
             publish()
@@ -321,6 +353,9 @@ final class ProfileLibraryModel: ObservableObject {
         defer { testingProfiles.remove(id) }
         let results = await ConnectProbe.run(targets)
         health[id]?.record(connect: results)
+        #if os(iOS)
+        ScopeJournal.shared.record(.proxy, "Проверка серверов · замеров — \(results.count)")
+        #endif
     }
 
     /// Forgets which start is running (the tunnel stopped).
@@ -473,7 +508,11 @@ final class ProfileLibraryModel: ObservableObject {
         guard let store = store else { return nil }
         let secrets = store.resolvedSecrets(of: profile)
         do {
-            let compiled = try TunnelStartCompiler(policy: routing.compiler).compile(
+            var compiler = TunnelStartCompiler(policy: routing.compiler)
+            #if os(iOS)
+            compiler.applyScopePreferences()
+            #endif
+            let compiled = try compiler.compile(
                 profile, for: engine, choice: store.choice(forProfile: profile.id), resolveSecret: { secrets[$0.identifier] }
             )
             compileNotices = compiled.notices
@@ -502,3 +541,63 @@ final class ProfileLibraryModel: ObservableObject {
         return nil
     }
 }
+
+#if os(iOS) || os(tvOS)
+extension ProfileLibraryModel {
+    func scopeArchive(key: String, includeConfiguration: Bool) throws -> Data {
+        guard let store else { throw ProfileStoreError("profiles unavailable") }
+        let configuration = includeConfiguration ? try ScopeConfiguration.encode(routing.settings) : nil
+        return try ScopeArchive.seal(store: store, key: key, configuration: configuration)
+    }
+
+    /// Restore is additive even when overwrite is enabled for pasted links.
+    /// Automatic downloads of imported subscriptions require a separate user action.
+    func restoreScopeArchive(_ data: Data, key: String) throws -> String {
+        guard let store, let subscriptions, !isImporting else { throw ProfileStoreError("profiles unavailable") }
+        let result = try ScopeArchive.restore(
+            data, key: key, store: store, rename: UserDefaults.standard.bool(forKey: "scope.rename")
+        ) { _ = try ScopeConfiguration.decode($0) }
+        defer { publish() }
+        var report = "Профилей добавлено — \(result.profiles.count)."
+        for profile in result.profiles where isSubscription(profile) {
+            do {
+                try subscriptions.setInterval(.manual, for: profile.id)
+            } catch {
+                report += " Проверьте период обновления подписок."
+            }
+        }
+        if let configuration = result.configuration {
+            #if os(iOS)
+            do {
+                try routing.importConfiguration(data: configuration, name: "Восстановлено")
+                report += " В разделе конфигураций выберите файл «Восстановлено»."
+            } catch {
+                report += " Не удалось сохранить маршруты и DNS."
+            }
+            #else
+            let settings = try ScopeConfiguration.decode(configuration)
+            routing.update { $0 = settings }
+            report += routing.settings == settings ? " Маршруты и DNS восстановлены." : " Не удалось сохранить маршруты и DNS."
+            #endif
+        }
+        return report
+    }
+
+    func deleteScopeProfiles() -> String {
+        guard !isImporting, refreshingSubscriptions.isEmpty else { return "Дождитесь окончания загрузки." }
+        let ids = profiles.map(\.id)
+        guard perform({ try $0.removeAll() }) else { return lastError ?? "Не удалось удалить профили." }
+        supportCache.removeAll()
+        importNotices = []
+        compileNotices = []
+        tunnelStopped()
+        do {
+            for id in ids { try subscriptions?.records.remove(id) }
+            try engineChoices?.retain(only: [])
+        } catch {
+            return "Профили удалены. Не удалось очистить все настройки подписок и движков."
+        }
+        return "Все профили и серверы удалены с устройства."
+    }
+}
+#endif

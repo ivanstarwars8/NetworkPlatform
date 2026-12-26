@@ -24,12 +24,17 @@ public enum RoutingPreset: String, Codable, Hashable, Sendable, CaseIterable {
     case russiaDirect
     /// Only the built-in list of blocked services (and own rules and lists) through the tunnel.
     case blockedOnly
+    /// FINAL,DIRECT or FINAL,REJECT without adding an implicit built-in list.
+    case directByDefault
+    case blockByDefault
 
     public var title: String {
         switch self {
         case .everything: return "Всё через VPN"
         case .russiaDirect: return "Российские сайты напрямую"
         case .blockedOnly: return "Только заблокированное"
+        case .directByDefault: return "По умолчанию напрямую"
+        case .blockByDefault: return "По умолчанию блокировать"
         }
     }
 
@@ -39,6 +44,10 @@ public enum RoutingPreset: String, Codable, Hashable, Sendable, CaseIterable {
             return "Весь трафик идёт через сервер профиля."
         case .russiaDirect:
             return "Сайты в зонах .ru, .рф, .su и крупные российские сервисы — напрямую, остальное — через VPN."
+        case .directByDefault:
+            return "В обход сервера, если правила и модули не указали другой маршрут."
+        case .blockByDefault:
+            return "Блокировать соединения, не совпавшие с правилами и модулями."
         case .blockedOnly:
             return "Через VPN — встроенный список заблокированных и недоступных из России сервисов и ваши правила, остальное — напрямую."
         }
@@ -48,7 +57,8 @@ public enum RoutingPreset: String, Codable, Hashable, Sendable, CaseIterable {
     public var finalTarget: RuleTarget {
         switch self {
         case .everything, .russiaDirect: return .tunnel
-        case .blockedOnly: return .direct
+        case .blockedOnly, .directByDefault: return .direct
+        case .blockByDefault: return .block
         }
     }
 }

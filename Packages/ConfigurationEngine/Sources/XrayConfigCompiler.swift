@@ -14,6 +14,18 @@ public enum XrayMemoryProfile: String, Codable, Hashable, Sendable {
     case mobile
 }
 
+/// Optional overrides for the mobile tunnel. Only the tunnel inbound is subject to UDP
+/// restrictions. DNS interception and the resolver's own outbound path remain intact.
+public struct XrayTunnelOverrides: Codable, Hashable, Sendable {
+    public enum UDP: String, Codable, Hashable, Sendable { case allow, block443, block }
+    public var handshake = 10
+    public var idle = 30
+    public var udp: UDP = .allow
+    public var excludeTailnet = false
+    public var excludeZero = false
+    public init() {}
+}
+
 /// Inputs of a compilation that are not part of `Profile`.
 /// The profile model has no routing or DNS section; the app's routing policy arrives here.
 public struct XrayCompileOptions: Codable, Hashable, Sendable {
@@ -39,6 +51,7 @@ public struct XrayCompileOptions: Codable, Hashable, Sendable {
     /// `false` (default, leak protection): the resolver's own queries always go through the selected
     /// route. `true`: they follow the routing rules like any other connection.
     public var dnsFollowsRules: Bool
+    public var tunnelOverrides: XrayTunnelOverrides?
 
     public init(
         logLevel: String = "warning",
@@ -74,7 +87,7 @@ public struct XrayCompileOptions: Codable, Hashable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case logLevel, localSOCKSPort, dnsServers, memoryProfile, tunnel, routing, dnsDomainServers, dnsIPv6, dnsFollowsRules
+        case logLevel, localSOCKSPort, dnsServers, memoryProfile, tunnel, routing, dnsDomainServers, dnsIPv6, dnsFollowsRules, tunnelOverrides
     }
 
     public init(from decoder: Decoder) throws {
@@ -88,6 +101,7 @@ public struct XrayCompileOptions: Codable, Hashable, Sendable {
         routing = try container.decodeIfPresent(RoutingTable.self, forKey: .routing)
         dnsDomainServers = try container.decodeIfPresent([DNSDomainServer].self, forKey: .dnsDomainServers) ?? []
         dnsIPv6 = try container.decodeIfPresent(Bool.self, forKey: .dnsIPv6) ?? true
+        tunnelOverrides = try container.decodeIfPresent(XrayTunnelOverrides.self, forKey: .tunnelOverrides)
         dnsFollowsRules = try container.decodeIfPresent(Bool.self, forKey: .dnsFollowsRules) ?? false
     }
 }
@@ -308,12 +322,17 @@ public struct XrayConfigCompiler: Sendable {
             root["dns"] = .object(dns)
         }
         if options.memoryProfile == .mobile {
+            var policy = XrayConfigCompiler.mobilePolicy
+            if tunnelPlan != nil, let overrides = options.tunnelOverrides {
+                policy["handshake"] = Int64(max(1, min(60, overrides.handshake)))
+                policy["connIdle"] = Int64(max(10, min(300, overrides.idle)))
+            }
             root["policy"] = .object(["levels": .object([
-                "0": .object(XrayConfigCompiler.mobilePolicy.mapValues { .integer($0) }),
+                "0": .object(policy.mapValues { .integer($0) }),
             ])])
             report.add(
                 "options.memoryProfile", .migrated, .info,
-                "Mobile memory profile: connections idle for \(XrayConfigCompiler.mobilePolicy["connIdle"] ?? 0) s are closed and per-connection buffers are \(XrayConfigCompiler.mobilePolicy["bufferSize"] ?? 0) KiB"
+                "Mobile memory profile: connections idle for \(policy["connIdle"] ?? 0) s are closed and per-connection buffers are \(policy["bufferSize"] ?? 0) KiB"
             )
         }
         compiled.append(.object(["tag": .string(XrayConfigCompiler.directTag), "protocol": .string("freedom")]))
@@ -354,6 +373,16 @@ public struct XrayConfigCompiler: Sendable {
                 "port": .string("53"),
                 "outboundTag": .string(XrayConfigCompiler.dnsOutboundTag),
             ]))
+            if let udp = options.tunnelOverrides?.udp, udp != .allow {
+                var block: [String: JSONValue] = [
+                    "type": .string("field"),
+                    "network": .string("udp"),
+                    "inboundTag": .array([.string(XrayConfigCompiler.tunInboundTag)]),
+                    "outboundTag": .string(XrayConfigCompiler.blockTag),
+                ]
+                if udp == .block443 { block["port"] = .string("443") }
+                rules.append(.object(block))
+            }
             // Leak protection: the resolver's own queries go through the selected route. Without it they
             // follow the rules below like any other connection.
             if !options.dnsFollowsRules {
@@ -428,7 +457,15 @@ public struct XrayConfigCompiler: Sendable {
             )
         }
         let remote = servers.first?.address ?? addressing.ipv4Address
-        return XrayTunnelPlan(addressing: addressing, excludedRoutes: servers + TunnelAddressing.localRoutes, remoteAddress: remote)
+        var excluded = servers + TunnelAddressing.localRoutes
+        if options.tunnelOverrides?.excludeZero == true {
+            excluded.append(TunnelRoute(address: "0.0.0.0", prefixLength: 31))
+        }
+        if options.tunnelOverrides?.excludeTailnet == true {
+            excluded.append(TunnelRoute(address: "100.64.0.0", prefixLength: 10))
+            excluded.append(TunnelRoute(address: "fd7a:115c:a1e0::", prefixLength: 48))
+        }
+        return XrayTunnelPlan(addressing: addressing, excludedRoutes: excluded, remoteAddress: remote)
     }
 
     /// DNS server notations that the core queries without routing, i.e. outside the tunnel

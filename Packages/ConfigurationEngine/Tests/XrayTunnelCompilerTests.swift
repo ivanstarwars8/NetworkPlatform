@@ -17,6 +17,38 @@ final class XrayTunnelCompilerTests: XCTestCase {
         config?["routing"]?["rules"]?.arrayValue ?? []
     }
 
+    func testTransportControlsPreserveDNSAndMatchSystemExclusions() throws {
+        let node = try importer.importLink(link).outbound
+        for udp in [XrayTunnelOverrides.UDP.block443, .block] {
+            var options = XrayCompileOptions.packetTunnel(dnsServers: ["9.9.9.9"])
+            var overrides = XrayTunnelOverrides()
+            overrides.udp = udp
+            overrides.idle = 120
+            overrides.handshake = 0
+            overrides.excludeZero = true
+            overrides.excludeTailnet = true
+            options.tunnelOverrides = overrides
+            let compiled = XrayConfigCompiler(options: options).compile(profile([node]))
+            let config = try XCTUnwrap(compiled.config)
+            let policy = config["policy"]?["levels"]?["0"]
+            XCTAssertEqual(policy?["handshake"], .integer(1))
+            XCTAssertEqual(policy?["connIdle"], .integer(120))
+            let routing = rules(config)
+            guard routing.count == 5 else { return XCTFail("Missing tunnel rules") }
+            XCTAssertEqual(routing[0]["outboundTag"], .string("dns-out"))
+            XCTAssertEqual(routing[1]["inboundTag"], .array([.string("tun-in")]))
+            XCTAssertEqual(routing[1]["network"], .string("udp"))
+            XCTAssertEqual(routing[1]["outboundTag"], .string("block"))
+            XCTAssertEqual(routing[1]["port"], udp == .block443 ? .string("443") : nil)
+            XCTAssertEqual(routing[2]["inboundTag"], .array([.string("dns-internal")]))
+            let excluded = try XCTUnwrap(compiled.tunnel).excludedRoutes.map(\.cidr)
+            XCTAssertEqual(routing[3]["ip"]?.arrayValue?.compactMap(\.stringValue), excluded)
+            XCTAssertTrue(excluded.contains("0.0.0.0/31"))
+            XCTAssertTrue(excluded.contains("100.64.0.0/10"))
+            XCTAssertTrue(excluded.contains("fd7a:115c:a1e0::/48"))
+        }
+    }
+
     func testTunnelInboundDNSHijackAndExclusions() throws {
         let node = try importer.importLink(link).outbound
         let compilation = XrayConfigCompiler(options: .packetTunnel(dnsServers: ["9.9.9.9"])).compile(profile([node]))

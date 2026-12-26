@@ -12,6 +12,9 @@ import SwiftUI
 
 @main
 struct NetworkPlatformApp: App {
+    #if os(iOS)
+    @UIApplicationDelegateAdaptor(ScopeDelegate.self) private var delegate
+    #endif
     // The same instances serve the windows, the menu bar item and the Shortcuts actions (Shell/AppModel.swift).
     @StateObject private var tunnel = AppModel.tunnel
     @StateObject private var library = AppModel.library
@@ -20,6 +23,9 @@ struct NetworkPlatformApp: App {
     @StateObject private var analyzer = AnalyzerStore()
 
     init() {
+        #if os(iOS)
+        UserDefaults.standard.register(defaults: ["experienceLevel": "pro", "scope.haptics": true, "scope.clipboard": true])
+        #endif
         AppearanceSetup.apply()
     }
 

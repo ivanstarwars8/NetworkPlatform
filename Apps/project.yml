@@ -144,6 +144,7 @@ targetTemplates:
     type: application
     platform: [iOS, macOS, tvOS, visionOS]
     sources:
+      - path: WidgetShared
       - path: SharedApp
         excludes:
           - "*.entitlements"
@@ -171,7 +172,7 @@ targetTemplates:
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_CFBundleDisplayName: $(NP_DISPLAY_NAME)
         # The toolbox may probe addresses on the local network (iOS local network privacy).
-        INFOPLIST_KEY_NSLocalNetworkUsageDescription: "Проверки сети обращаются к узлам локальной сети, которые вы указали."
+        INFOPLIST_KEY_NSLocalNetworkUsageDescription: "Обмен с Apple TV и другими устройствами и проверка указанных вами узлов в локальной сети."
         # Empty by default (unsigned CI builds); the signed TestFlight build passes the App Store profile name.
         PROVISIONING_PROFILE_SPECIFIER: $(NP_APP_PROFILE_SPECIFIER)
         # iPhone and iPad from one target.
@@ -277,6 +278,7 @@ targets:
     templates: [PacketTunnel]
     settings:
       base:
+        "CODE_SIGN_ENTITLEMENTS[sdk=iphone*]": ../Extensions/PacketTunnel/Mihomo-iOS.entitlements
         PRODUCT_NAME: PacketTunnelMihomo
         # Default $(NP_BUNDLE_ID_PREFIX).PacketTunnelMihomo (Configurations/Base.xcconfig); Byk.xcconfig overrides it.
         PRODUCT_BUNDLE_IDENTIFIER: $(NP_MIHOMO_EXTENSION_BUNDLE_ID)
@@ -308,6 +310,24 @@ targets:
       - target: PacketTunnelMihomo_${platform}
         embed: true
 
+  ScopeWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: ScopeWidget
+        excludes: ["*.plist", "*.entitlements"]
+      - path: WidgetShared
+    settings:
+      base:
+        PRODUCT_NAME: ScopeWidget
+        PRODUCT_BUNDLE_IDENTIFIER: $(NP_BUNDLE_ID_PREFIX).scopewidget
+        INFOPLIST_FILE: ScopeWidget/Info.plist
+        CODE_SIGN_ENTITLEMENTS: ScopeWidget/ScopeWidget.entitlements
+        PROVISIONING_PROFILE_SPECIFIER: $(NP_WIDGET_PROFILE_SPECIFIER)
+        APPLICATION_EXTENSION_API_ONLY: YES
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SKIP_INSTALL: YES
+
   AppDual:
     templates: [App]
     settings:
@@ -317,4 +337,7 @@ targets:
       - target: PacketTunnelXray_${platform}
         embed: true
       - target: PacketTunnelMihomo_${platform}
+        embed: true
+      - target: ScopeWidget
+        platformFilter: iOS
         embed: true

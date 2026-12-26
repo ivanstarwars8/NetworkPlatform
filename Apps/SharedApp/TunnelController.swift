@@ -141,11 +141,11 @@ final class TunnelController: ObservableObject {
         let proto = NETunnelProviderProtocol()
         proto.providerBundleIdentifier = provider
         // Required by the system and shown in Settings; not used for routing.
-        proto.serverAddress = "NetworkPlatform"
+        proto.serverAddress = "GO BULL Scope"
 
         let newManager = NETunnelProviderManager()
         newManager.protocolConfiguration = proto
-        newManager.localizedDescription = "NetworkPlatform"
+        newManager.localizedDescription = "GO BULL Scope"
         newManager.isEnabled = true
         // One permission prompt for everything: options and rules go into the first save. On-demand stays off
         // until the first manual connection succeeds (the extension has no snapshot to start from before that).
@@ -163,7 +163,7 @@ final class TunnelController: ObservableObject {
             adopt(newManager)
             lastError = nil
         } catch {
-            lastError = "Не удалось добавить конфигурацию VPN: \(error.localizedDescription). Разрешите VPN, когда система спросит, и подключитесь снова."
+            lastError = "Не удалось добавить конфигурацию туннеля: \(error.localizedDescription). Разрешите подключение, когда система спросит, и подключитесь снова."
         }
     }
 
@@ -187,6 +187,15 @@ final class TunnelController: ObservableObject {
         persistAutomation()
         await saveTrafficLockIfIdle()
         do {
+            #if os(iOS)
+            if request.coreID == "mihomo" {
+                let reference = try ScopeHandoff.write(request)
+                var accepted = false
+                defer { if !accepted { ScopeHandoff.discard(reference) } }
+                accepted = start(options: try reference.startOptions())
+                return accepted
+            }
+            #endif
             let handoff = ConfigurationHandoff(directory: try ConfigurationHandoff.sharedDirectory())
             let reference = try handoff.write(request)
             let options = try reference.startOptions()
@@ -327,6 +336,14 @@ final class TunnelController: ObservableObject {
         case .confirmed:
             if let start = currentStart { supervisedLibrary?.recordGood(start) }
         case let .retry(retry, after: failed):
+            #if os(iOS)
+            if defaults.object(forKey: "scope.retry") as? Bool == false {
+                supervisor.userStopped()
+                currentStart = nil
+                supervisorNotice = "Запуск не удался. Автоматический повтор выключен."
+                return
+            }
+            #endif
             guard let library = supervisedLibrary else { return }
             let next: PreparedStart?
             switch retry {
@@ -544,7 +561,13 @@ final class TunnelController: ObservableObject {
     }
 
     private func statusDidChange() {
+        let previous = status
         status = manager?.connection.status ?? .invalid
+        #if os(iOS)
+        if previous != status, status == .connected || status == .disconnected || status == .invalid {
+            ScopeReminder.update(enabled: defaults.bool(forKey: "scope.reminder"), connected: status == .connected)
+        }
+        #endif
         if status != .connected {
             engineReport = nil
             traffic = nil

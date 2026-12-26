@@ -122,7 +122,7 @@ public final class SubscriptionManager {
 
     /// Imports a subscription address as a new profile (first download) and starts its record.
     @discardableResult
-    public func add(url: URL, interval: SubscriptionInterval = .day) async throws -> (profile: Profile, notices: [ProfileNotice]) {
+    public func add(url: URL, interval: SubscriptionInterval = .day, policy: ProfileImportPolicy = ProfileImportPolicy()) async throws -> (profile: Profile, notices: [ProfileNotice]) {
         let result: SubscriptionHTTP.Result
         do {
             result = try await fetcher.fetch(url, headers: [:])
@@ -135,7 +135,7 @@ public final class SubscriptionManager {
             throw SubscriptionHTTP.Failure("сервер ответил 304 на первый запрос")
         }
         let imported = try importer.importSubscription(text: text, sourceURL: url)
-        let stored = try profiles.add(imported.profile)
+        let stored = try profiles.add(policy.applyingNames(to: imported.profile, in: profiles.profiles))
         var record = SubscriptionRecord(profileID: stored.id, interval: interval)
         record.entityTag = entityTag
         record.lastModified = lastModified

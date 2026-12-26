@@ -69,6 +69,7 @@ public struct TunnelStartCompiler: Sendable {
     public var dnsServers: [String]
     /// The user's routing and DNS settings. `nil`: everything through the selected route, `dnsServers`.
     public var policy: RoutingPolicyCompiler?
+    public var xrayOverrides: XrayTunnelOverrides?
 
     public init(addressing: TunnelAddressing = .standard, dnsServers: [String] = [], policy: RoutingPolicyCompiler? = nil) {
         self.addressing = addressing
@@ -118,6 +119,7 @@ public struct TunnelStartCompiler: Sendable {
         let plan: XrayTunnelPlan?
         switch engine {
         case .xray:
+            xrayOptions.tunnelOverrides = xrayOverrides
             let compilation = XrayConfigCompiler(
                 options: xrayOptions,
                 resolveSecret: resolveSecret

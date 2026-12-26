@@ -25,11 +25,7 @@ struct RootView: View {
         #if os(tvOS)
         TVDashboard()
         #elseif os(iOS)
-        if sizeClass == .compact {
-            TabShell(level: level)
-        } else {
-            SidebarShell(level: level)
-        }
+        ScopeShell()
         #else
         SidebarShell(level: level)
         #endif
@@ -155,7 +151,7 @@ struct SidebarShell: View {
                     }
                 }
             }
-            .navigationTitle("Бык")
+            .navigationTitle("GO BULL Scope")
             #if os(macOS)
             .navigationSplitViewColumnWidth(min: 200, ideal: 220)
             #endif

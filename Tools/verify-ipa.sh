@@ -41,8 +41,8 @@ check_bundle() { # bundle expected-id kind
   ent="$work/$kind.entitlements.plist"
   codesign -d --entitlements - --xml "$b" >"$ent" 2>/dev/null
   echo "  signed entitlements:"; plutil -p "$ent" | sed 's/^/    /'
-  VALUE=packet-tunnel-provider has "$ent" com.apple.developer.networking.networkextension || fail "$kind entitlements lack packet-tunnel-provider"
-  VALUE="$group" has "$ent" com.apple.security.application-groups || fail "$kind entitlements lack the App Group $group"
+  [ "$kind" = ScopeWidget ] || VALUE=packet-tunnel-provider has "$ent" com.apple.developer.networking.networkextension || fail "$kind entitlements lack packet-tunnel-provider"
+  [[ "$kind" == ScopeWidget || "$kind" == PacketTunnelMihomo ]] || VALUE="$group" has "$ent" com.apple.security.application-groups || fail "$kind entitlements lack the App Group $group"
   [ "$(pv "$ent" get-task-allow)" != true ] || fail "$kind has get-task-allow"
   prof="$work/$kind.profile.plist"
   [ -f "$b/embedded.mobileprovision" ] || fail "$kind has no embedded.mobileprovision"
@@ -50,8 +50,8 @@ check_bundle() { # bundle expected-id kind
   echo "  profile: $(plutil -extract Name raw "$prof"), expires $(plutil -extract ExpirationDate raw "$prof")"
   [ -z "$(pv "$prof" ProvisionedDevices)" ] || fail "$kind profile lists devices (not an App Store profile)"
   [ "$(pv "$prof" Entitlements beta-reports-active)" = true ] || fail "$kind profile lacks beta-reports-active"
-  VALUE=packet-tunnel-provider has "$prof" Entitlements com.apple.developer.networking.networkextension || fail "$kind profile does not allow packet-tunnel-provider"
-  VALUE="$group" has "$prof" Entitlements com.apple.security.application-groups || fail "$kind profile does not allow the App Group $group"
+  [ "$kind" = ScopeWidget ] || VALUE=packet-tunnel-provider has "$prof" Entitlements com.apple.developer.networking.networkextension || fail "$kind profile does not allow packet-tunnel-provider"
+  [[ "$kind" == ScopeWidget || "$kind" == PacketTunnelMihomo ]] || VALUE="$group" has "$prof" Entitlements com.apple.security.application-groups || fail "$kind profile does not allow the App Group $group"
   pv "$prof" Entitlements application-identifier | grep -q "\.$id\"\$" || fail "$kind profile is not for $id"
 }
 
@@ -67,6 +67,19 @@ for spec in "$@"; do
   [ -n "$name" ] && [ -n "$ext_id" ] && [ "$name" != "$spec" ] || fail "bad extension spec '$spec' (Name=bundle-id)"
   ext="$app/PlugIns/$name.appex"
   check_bundle "$ext" "$ext_id" "$name"
+  if [[ "$name" == ScopeWidget || "$name" == PacketTunnelMihomo ]]; then
+    pref=ScopeHandoffGroup
+    [[ "$name" != ScopeWidget ]] || pref=ScopeWidgetGroup
+    group_id="$(plutil -extract "$pref" raw "$app/Info.plist")"
+    [ "$group_id" = "$(plutil -extract "$pref" raw "$ext/Info.plist")" ] || fail "different shared keychain IDs"
+    for target in app "$name"; do
+      VALUE="$group_id" has "$work/$target.entitlements.plist" keychain-access-groups || fail "$target missing $pref"
+    done
+  fi
+  if [[ "$name" == ScopeWidget ]]; then
+    [ "$(plutil -extract NSExtension.NSExtensionPointIdentifier raw "$ext/Info.plist")" = com.apple.widgetkit-extension ] || fail "bad widget extension point"
+    continue
+  fi
   [ "$(plutil -extract NSExtension.NSExtensionPointIdentifier raw "$ext/Info.plist")" = com.apple.networkextension.packet-tunnel ] \
     || fail "$name extension point is not packet-tunnel"
   # The app selects each extension by these identifiers (TunnelEngineCatalog); they must be the embedded ones.
@@ -82,7 +95,7 @@ done
 
 name="$(plutil -extract CFBundleDisplayName raw "$app/Info.plist")"
 echo "== app display name: $name"
-[ "$name" = "Бык" ] || fail "CFBundleDisplayName is '$name'"
+[ "$name" = "GO BULL Scope" ] || fail "CFBundleDisplayName is '$name'"
 plutil -extract CFBundleIcons.CFBundlePrimaryIcon xml1 -o - "$app/Info.plist" >/dev/null 2>&1 || fail "no CFBundleIcons in the app"
 [ -f "$app/Assets.car" ] || fail "no compiled asset catalog (icon)"
 if plutil -extract ITSAppUsesNonExemptEncryption raw "$app/Info.plist" >/dev/null 2>&1; then

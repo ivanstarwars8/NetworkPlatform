@@ -275,7 +275,7 @@ struct LaunchAtLoginSection: View {
             }
             .bykRow()
             if status == .requiresApproval {
-                MessageRow(.warning, "Система ждёт вашего разрешения. Включите «Бык» в настройках объектов входа.").bykRow()
+                MessageRow(.warning, "Система ждёт вашего разрешения. Включите «GO BULL Scope» в настройках объектов входа.").bykRow()
                 Button("Открыть объекты входа") {
                     SMAppService.openSystemSettingsLoginItems()
                 }

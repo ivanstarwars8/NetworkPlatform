@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- processed by the macOS CI build (Xcode 16.4, unsigned, all four platforms), never run -->
-<!-- Shared by the iOS and the macOS app-extension targets (Apps/project.yml). -->
 <plist version="1.0">
 <dict>
 	<key>CFBundleDevelopmentRegion</key>
@@ -31,5 +29,7 @@
 		<key>NSExtensionPrincipalClass</key>
 		<string>$(PRODUCT_MODULE_NAME).PacketTunnelProvider</string>
 	</dict>
+	<key>ScopeHandoffGroup</key>
+	<string>$(AppIdentifierPrefix)$(NP_BUNDLE_ID_PREFIX).scope-handoff</string>
 </dict>
 </plist>

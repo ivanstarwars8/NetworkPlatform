@@ -35,7 +35,14 @@ enum ConnectProbe {
         guard let port = NWEndpoint.Port(rawValue: target.port) else {
             return ConnectMeasurement(tag: target.tag, milliseconds: nil, at: Date())
         }
+        #if os(iOS)
+        let parameters: NWParameters = UserDefaults.standard.string(forKey: "scope.probe") == "TLS" ? .tls : .tcp
+        let requested = UserDefaults.standard.integer(forKey: "scope.timeout")
+        let timeout = (1...10).contains(requested) ? Double(requested) : ConnectProbePlan.timeoutSeconds
+        #else
         let parameters = NWParameters.tcp
+        let timeout = ConnectProbePlan.timeoutSeconds
+        #endif
         // The test must not go through our own tunnel if the system still routes through it.
         parameters.prohibitedInterfaceTypes = [.other]
         let connection = NWConnection(host: NWEndpoint.Host(target.host), port: port, using: parameters)
@@ -59,7 +66,7 @@ enum ConnectProbe {
                 }
             }
             connection.start(queue: queue)
-            queue.asyncAfter(deadline: .now() + ConnectProbePlan.timeoutSeconds) {
+            queue.asyncAfter(deadline: .now() + timeout) {
                 outcome.finish(nil)
             }
         }

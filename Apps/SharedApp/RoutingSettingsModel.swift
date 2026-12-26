@@ -24,12 +24,23 @@ final class RoutingSettingsModel: ObservableObject {
     @Published private(set) var downloading: Set<UUID> = []
     @Published private(set) var lastError: String?
 
+    #if os(iOS)
+    private var configurations: ScopeConfigLibrary?
+    private var store: RoutingSettingsStore? { configurations?.store }
+    @Published private(set) var configFiles: [ScopeConfigLibrary.File] = []
+    @Published private(set) var activeConfig: UUID?
+    #else
     private var store: RoutingSettingsStore?
+    #endif
     let limits = RuleSetLimits.standard
 
     init() {
         do {
+            #if os(iOS)
+            configurations = try ScopeConfigLibrary(directory: Self.storeDirectory())
+            #else
             store = try RoutingSettingsStore(directory: try RoutingSettingsModel.storeDirectory())
+            #endif
         } catch let error as RoutingStoreError {
             lastError = "Настройки маршрутов не открылись: \(error.message). Используются значения по умолчанию."
         } catch {
@@ -50,6 +61,10 @@ final class RoutingSettingsModel: ObservableObject {
 
     private func publish() {
         guard let store = store else { return }
+        #if os(iOS)
+        configFiles = configurations?.files ?? []
+        activeConfig = configurations?.active
+        #endif
         settings = store.settings
         cachedEntryCounts = store.ruleSets.mapValues(\.entryCount)
     }
@@ -58,6 +73,64 @@ final class RoutingSettingsModel: ObservableObject {
     var compiler: RoutingPolicyCompiler {
         store?.compiler(limits: limits) ?? RoutingPolicyCompiler(settings: settings, ruleSets: [:], limits: limits)
     }
+
+    #if os(iOS)
+    private func catalogue() throws -> ScopeConfigLibrary {
+        guard let configurations else { throw PolicyInputError("Каталог конфигураций недоступен.") }
+        return configurations
+    }
+
+    func importConfiguration(data: Data, name: String, source: URL? = nil) throws {
+        try catalogue().add(data, name: name, source: source)
+        publish()
+    }
+
+    func configAttributes(_ id: UUID) -> (Date?, Int) {
+        configurations?.attributes(id) ?? (nil, 0)
+    }
+
+    func configPreview(_ id: UUID) throws -> RoutingSettings {
+        try catalogue().preview(id)
+    }
+
+    func selectConfiguration(_ id: UUID?) throws {
+        guard downloading.isEmpty else { throw PolicyInputError("Дождитесь загрузки модулей.") }
+        defer { publish() }
+        if let id {
+            try catalogue().activate(id)
+        } else {
+            try catalogue().restoreDefault()
+        }
+        lastError = nil
+    }
+
+    func deleteConfiguration(_ id: UUID) throws {
+        try catalogue().delete(id)
+        publish()
+    }
+
+    func exportConfiguration() throws -> URL {
+        guard let file = configFiles.first(where: { $0.id == activeConfig }) else {
+            throw PolicyInputError("Не удалось открыть выбранный файл.")
+        }
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + "-" + file.name)
+        try ScopeConfiguration.encode(settings).write(to: url, options: [.atomic, .completeFileProtection])
+        return url
+    }
+
+    /// Remote updates are staged as a new, inactive copy. Manual edits and cached modules survive.
+    func downloadConfiguration(_ url: URL, name: String) async throws {
+        guard url.scheme?.lowercased() == "https", url.host != nil, url.user == nil, url.password == nil else {
+            throw PolicyInputError("Укажите ссылку HTTPS без логина и пароля.")
+        }
+        do {
+            let text = try await Self.fetch(url, maximumBytes: ScopeConfiguration.maximumBytes)
+            try importConfiguration(data: Data(text.utf8), name: name, source: url)
+        } catch let error as DownloadError {
+            throw PolicyInputError(error.message)
+        }
+    }
+    #endif
 
     // MARK: Changes
 
@@ -192,7 +265,9 @@ final class RoutingSettingsModel: ObservableObject {
     }
 
     func downloadAll() async {
+        let currentStore = store
         for list in settings.remoteRuleSets {
+            guard currentStore === store else { return }
             await download(list.id)
         }
     }

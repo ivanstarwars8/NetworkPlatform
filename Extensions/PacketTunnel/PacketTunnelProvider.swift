@@ -87,10 +87,14 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
             let request = try await TunnelRunner.start(session: session, deadlines: deadlines, hooks: makeHooks()) {
                 let request: TunnelStartRequest
                 if let reference = reference {
+                    #if os(iOS) && NP_ENGINE_MIHOMO
+                    request = try ScopeHandoff.consume(reference)
+                    #else
                     let handoff = ConfigurationHandoff(directory: try ConfigurationHandoff.sharedDirectory())
                     // ADR-0008: both sides remove leftovers older than `staleAfter`.
                     defer { handoff.removeStale() }
                     request = try handoff.consume(reference)
+                    #endif
                 } else if let saved = try snapshots?.load() {
                     // Started by the system: the last successful request is reused.
                     request = saved

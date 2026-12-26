@@ -154,7 +154,7 @@ struct ImportView: View {
                     .plainListRow()
 
                     if imported {
-                        MessageRow(.info, "Профиль добавлен.").bykRow()
+                        MessageRow(.info, "Импорт завершён.").bykRow()
                     }
                     if let error = library.lastError {
                         MessageRow(.error, error).bykRow()

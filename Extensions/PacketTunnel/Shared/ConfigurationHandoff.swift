@@ -490,3 +490,64 @@ struct ConfigurationHandoff {
     }
     #endif
 }
+
+#if os(iOS)
+import Security
+
+/// iOS Mihomo uses a dedicated shared keychain group. The widget and Xray
+/// cannot access it. Only a short one-use reference enters the start options.
+enum ScopeHandoff {
+    private static func query(_ id: String? = nil) throws -> [String: Any] {
+        guard let group = Bundle.main.object(forInfoDictionaryKey: "ScopeHandoffGroup") as? String,
+              !group.isEmpty, !group.contains("$(") else {
+            throw TunnelIPCError(.handoffUnavailable, "missing hand-off group")
+        }
+        var q: [String: Any] = [kSecClass as String: kSecClassGenericPassword,
+                                kSecAttrAccessGroup as String: group, kSecAttrService as String: "Scope.Mihomo.Start"]
+        if let id { q[kSecAttrAccount as String] = id }
+        return q
+    }
+
+    static func write(_ request: TunnelStartRequest) throws -> TunnelStartReference {
+        let data = try TunnelStartContainer.encode(request)
+        let ref = TunnelStartReference(version: TunnelIPC.protocolVersion, handoffID: UUID().uuidString,
+                                       byteCount: data.count, sha256: TunnelDigest.sha256Hex(data))
+        try ref.validate()
+        // There is at most one pending manual start. Remove any interrupted one.
+        let previous = try query()
+        SecItemDelete(previous as CFDictionary)
+        var q = try query(ref.handoffID)
+        q[kSecValueData as String] = data
+        q[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        guard SecItemAdd(q as CFDictionary, nil) == errSecSuccess else {
+            throw TunnelIPCError(.handoffWriteFailed, "could not stage Mihomo configuration")
+        }
+        return ref
+    }
+
+    static func discard(_ ref: TunnelStartReference) {
+        if let q = try? query(ref.handoffID) { SecItemDelete(q as CFDictionary) }
+    }
+
+    static func consume(_ ref: TunnelStartReference) throws -> TunnelStartRequest {
+        try ref.validate()
+        let key = try query(ref.handoffID)
+        var q = key
+        q[kSecReturnData as String] = true
+        q[kSecReturnAttributes as String] = true
+        var item: CFTypeRef?
+        guard SecItemCopyMatching(q as CFDictionary, &item) == errSecSuccess,
+              SecItemDelete(key as CFDictionary) == errSecSuccess,
+              let record = item as? [String: Any],
+              let date = record[kSecAttrCreationDate as String] as? Date,
+              Date().timeIntervalSince(date) < ConfigurationHandoff.staleAfter,
+              let data = record[kSecValueData as String] as? Data else {
+            throw TunnelIPCError(.handoffMissing, "Mihomo configuration absent or expired")
+        }
+        guard data.count == ref.byteCount, TunnelDigest.sha256Hex(data) == ref.sha256 else {
+            throw TunnelIPCError(.handoffCorrupt, "Mihomo hand-off failed integrity check")
+        }
+        return try TunnelStartContainer.decode(data)
+    }
+}
+#endif

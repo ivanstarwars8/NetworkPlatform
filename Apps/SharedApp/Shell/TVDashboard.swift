@@ -48,6 +48,7 @@ struct TVDashboard: View {
                     }
                     Section {
                         Button("Добавить профиль") { showingImport = true }
+                        NavigationLink("Принять по Wi-Fi") { ScopeTransferView() }
                     }
                     if let error = tunnel.lastError ?? library.lastError {
                         Section {

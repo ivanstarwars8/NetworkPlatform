@@ -68,7 +68,9 @@ else plugins="$app/PlugIns"; app_bin="$app/NetworkPlatform"; fi
 
 embedded="$(cd "$plugins" 2>/dev/null && ls -d -- *.appex 2>/dev/null | sed 's/\.appex$//' | sort | tr '\n' ' ' | sed 's/ $//')"
 echo "embedded extensions: ${embedded:-none}"
-[ "$embedded" = "$extensions" ] || result "FAILED embedded extensions '${embedded}', expected '$extensions'"
+expected="$extensions"
+if [ "$scheme_platform" = iOS ] && [ "$flavour" = Dual ]; then expected="$extensions ScopeWidget"; fi
+[ "$embedded" = "$expected" ] || result "FAILED embedded extensions '${embedded}', expected '$expected'"
 
 # Binaries of a bundle: the executable and, in Debug, the debug dylib (ENABLE_DEBUG_DYLIB) next to it. `file` prints
 # one extra line per slice of a universal binary ("path (for architecture x): ..."); those are folded into the path.

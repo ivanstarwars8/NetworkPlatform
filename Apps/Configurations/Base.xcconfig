@@ -7,7 +7,7 @@ NP_XRAY_EXTENSION_BUNDLE_ID = $(NP_BUNDLE_ID_PREFIX).PacketTunnelXray
 // Bundle identifier of the Mihomo Packet Tunnel extension (Apps/project.yml, PacketTunnelMihomo).
 NP_MIHOMO_EXTENSION_BUNDLE_ID = $(NP_BUNDLE_ID_PREFIX).PacketTunnelMihomo
 // Home-screen name of the app (CFBundleDisplayName).
-NP_DISPLAY_NAME = NetworkPlatform
+NP_DISPLAY_NAME = GO BULL Scope
 // Provisioning profiles per target; empty for unsigned and automatically signed builds.
 NP_APP_PROFILE_SPECIFIER =
 NP_XRAY_EXTENSION_PROFILE_SPECIFIER =

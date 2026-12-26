@@ -91,7 +91,7 @@ public struct DiagnosticsBundle: Sendable {
     /// The text of the bundle. Values and titles go through the redactor; the generator line is fixed.
     public func text(redactor: DiagnosticsRedactor = DiagnosticsRedactor()) -> String {
         let formatter = ISO8601DateFormatter()
-        var output = "Диагностика «Быка»\nСоздано: \(formatter.string(from: createdAt))\n"
+        var output = "Диагностика «GO BULL Scope»\nСоздано: \(formatter.string(from: createdAt))\n"
         output += "Ключи, пароли, идентификаторы, адреса серверов и имена узлов удалены.\n"
         for section in sections {
             output += "\n## \(redactor.redact(section.title))\n"

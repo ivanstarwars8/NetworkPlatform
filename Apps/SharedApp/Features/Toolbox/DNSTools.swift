@@ -169,6 +169,9 @@ struct DNSLookupTool: View {
                     }
                     switch outcome {
                     case let .success(result):
+                        #if os(iOS)
+                        ScopeJournal.shared.record(.dns, "\(type.name) · \(result.response.responseCodeName) · \(Measure.duration(result.seconds))")
+                        #endif
                         results.append(Line(title: "\(type.name): код", value: result.response.responseCodeName, technical: true))
                         results.append(Line(title: "\(type.name): время ответа", value: Measure.duration(result.seconds), technical: false))
                         if result.response.truncated {
@@ -181,6 +184,9 @@ struct DNSLookupTool: View {
                             results.append(Line(title: type.name, value: "записей нет", technical: false))
                         }
                     case let .failure(failure):
+                        #if os(iOS)
+                        ScopeJournal.shared.record(.dns, "\(type.name) · запрос завершился с ошибкой")
+                        #endif
                         results.append(Line(title: type.name, value: failure.message, technical: false))
                     }
                 }
@@ -193,6 +199,9 @@ struct DNSLookupTool: View {
                 let outcome = await Blocking.run { SystemResolver.resolve(ascii, timeout: ProbeLimits.defaultTimeout) }
                 switch outcome {
                 case let .success(resolution):
+                    #if os(iOS)
+                    ScopeJournal.shared.record(.dns, "Системный · \(Measure.duration(resolution.seconds)) · адресов — \(resolution.addresses.count)")
+                    #endif
                     results.append(Line(title: "Время", value: Measure.duration(resolution.seconds), technical: false))
                     for address in resolution.addresses {
                         let isV6 = SocketEndpoint(address: address, port: 0)?.isIPv6 ?? false
@@ -203,6 +212,9 @@ struct DNSLookupTool: View {
                         results.append(Line(title: "Адреса", value: "нет записей этого типа", technical: false))
                     }
                 case let .failure(failure):
+                    #if os(iOS)
+                    ScopeJournal.shared.record(.dns, "Системный · запрос завершился с ошибкой")
+                    #endif
                     error = failure.message
                 }
             }
@@ -279,6 +291,9 @@ struct DNSLeakTool: View {
                 }
             }
             check = DNSPathCheck(tunnelConnected: connected, tunnelResolvers: tunnelResolvers, systemResolvers: system, probe: probe)
+            #if os(iOS)
+            if let check { ScopeJournal.shared.record(.dns, check.title) }
+            #endif
             running = false
         }
     }

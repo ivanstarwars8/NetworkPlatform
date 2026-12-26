@@ -52,6 +52,9 @@ final class AnalyzerStore: ObservableObject {
             .sink { [weak self] status in
                 let word = ConnectionPhase(vpnStatusRawValue: status.rawValue).stateWord
                 self?.timeline.record(.tunnel, word)
+                #if os(iOS)
+                ScopeJournal.shared.record(.proxy, word)
+                #endif
                 if status != .connected { self?.sampler.reset() }
             }
             .store(in: &subscriptions)
@@ -60,7 +63,12 @@ final class AnalyzerStore: ObservableObject {
             publisher
                 .removeDuplicates()
                 .compactMap { $0 }
-                .sink { [weak self] text in self?.timeline.record(.error, text) }
+                .sink { [weak self] text in
+                    self?.timeline.record(.error, text)
+                    #if os(iOS)
+                    ScopeJournal.shared.record(.proxy, "Ошибка туннеля · см. диагностику")
+                    #endif
+                }
                 .store(in: &subscriptions)
         }
 

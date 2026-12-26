@@ -20,7 +20,7 @@ public enum PresetLists {
 
     public static func groups(of preset: RoutingPreset) -> [Group] {
         switch preset {
-        case .everything: return []
+        case .everything, .directByDefault, .blockByDefault: return []
         case .russiaDirect: return [russianZones, russianServices]
         case .blockedOnly: return [blockedServices, telegram]
         }
