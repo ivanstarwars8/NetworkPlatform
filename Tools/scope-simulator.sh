@@ -41,9 +41,17 @@ xcrun simctl bootstatus "$udid" -b
 xcrun simctl install "$udid" "$app"
 xcrun simctl ui "$udid" appearance dark
 mkdir -p ../Screens
-for page in home config data settings tools; do
+for page in config home data settings tools; do
     SIMCTL_CHILD_SCOPE_PREVIEW_PAGE="$page" xcrun simctl launch --terminate-running-process "$udid" "$bundle" -AppleLanguages '(ru)' -AppleLocale ru_RU
-    sleep 10
+    if [ "$page" = config ]; then
+        container="$(xcrun simctl get_app_container "$udid" "$bundle" data)"
+        for _ in {1..45}; do
+            [ ! -f "$container/tmp/config-ready" ] || break
+            sleep 2
+        done
+        [ -f "$container/tmp/config-ready" ] || { echo "Configuration did not appear"; exit 1; }
+    fi
+    sleep 14
     xcrun simctl io "$udid" screenshot "../Screens/$page.png"
 done
 xcrun simctl terminate "$udid" "$bundle"

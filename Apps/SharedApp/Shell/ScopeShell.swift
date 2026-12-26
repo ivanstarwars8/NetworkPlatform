@@ -50,7 +50,17 @@ struct ScopeShell: View {
                     }
             }
             .tabItem { Label("Главная", systemImage: "square.grid.2x2") }.tag(0)
-            NavigationStack { ScopeConfigView() }
+            NavigationStack {
+                ScopeConfigView()
+                    #if targetEnvironment(simulator) && DEBUG
+                    .onAppear {
+                        if ProcessInfo.processInfo.environment["SCOPE_PREVIEW_PAGE"] == "config" {
+                            let ready = FileManager.default.temporaryDirectory.appendingPathComponent("config-ready")
+                            try? Data("ready".utf8).write(to: ready, options: .atomic)
+                        }
+                    }
+                    #endif
+            }
                 .tabItem { Label("Конфигурация", systemImage: "folder") }.tag(1)
             NavigationStack { ScopeDataView() }
                 .tabItem { Label("Данные", systemImage: "waveform.path.ecg") }.tag(2)
@@ -79,6 +89,8 @@ struct ScopeShell: View {
         .task {
             if !didPreview, let page = ProcessInfo.processInfo.environment["SCOPE_PREVIEW_PAGE"],
                let url = URL(string: "gobullscope://" + page) {
+                try? await Task.sleep(for: .seconds(2))
+                guard !Task.isCancelled else { return }
                 didPreview = true
                 openPage(url)
             }
