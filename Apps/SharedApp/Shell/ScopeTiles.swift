@@ -153,7 +153,7 @@ struct ScopeTiles: View {
         return library.selectedProfile == nil ? "Выбрать сервер" : "Авто · выбор узла"
     }
     private var smart: some View {
-        let detail = selectedNode.map(ProfileLibraryModel.name(of:)) ?? library.selectedProfile?.name ?? "Страна и избранное"
+        let detail = selectedNode.map { ProfileLibraryModel.name(of: $0) } ?? library.selectedProfile?.name ?? "Страна и избранное"
         return tile(.smart, back ? "Сервер" : "Smart Connect", back ? "server.rack" : "globe.europe.africa", back ? detail : country)
     }
     private var source: some View {
@@ -165,8 +165,10 @@ struct ScopeTiles: View {
         let report = library.smartResult
         let detail: String
         if let report, report.verified {
-            detail = back ? "64 КиБ · получено" : "Ответ · \(report.elapsedMs) мс"
-        } else { detail = report == nil ? "DNS · TLS · IP" : "Проверить сеть" }
+            if let date = report.checkedAt, Date().timeIntervalSince(date) < 120 {
+                detail = back ? "64 КиБ · получено" : "Ответ · \(report.elapsedMs) мс"
+            } else { detail = "Прошлый замер · \(report.elapsedMs) мс" }
+        } else { detail = report == nil ? "DNS · TLS · IP" : "Маршрут не подтверждён" }
         return wide(.doctor, "Network Doctor", "stethoscope", detail)
     }
     private var leaks: some View {
@@ -210,7 +212,7 @@ struct ScopeTiles: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 Text(title).font(.title3).minimumScaleFactor(0.8)
                 if let detail {
-                    Text(verbatim: detail).font(.caption.monospacedDigit())
+                    Text(LocalizedStringKey(detail)).font(.caption.monospacedDigit())
                         .lineLimit(2).minimumScaleFactor(0.78)
                 }
             }
@@ -229,7 +231,7 @@ struct ScopeTiles: View {
             HStack(spacing: 3) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(title).font(.callout).minimumScaleFactor(0.72)
-                    Text(verbatim: detail).font(.caption).lineLimit(2).minimumScaleFactor(0.75)
+                    Text(LocalizedStringKey(detail)).font(.caption).lineLimit(2).minimumScaleFactor(0.75)
                 }
                 Spacer(minLength: 0)
                 Image(systemName: symbol).font(.title3.weight(.light))

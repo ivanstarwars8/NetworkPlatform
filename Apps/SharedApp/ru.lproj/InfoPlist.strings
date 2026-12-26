@@ -1,0 +1,4 @@
+"NSCameraUsageDescription" = "Сканирование QR-кода для импорта конфигурации и серверов.";
+"NSFaceIDUsageDescription" = "Разблокировка профилей и настроек на этом устройстве.";
+"NSLocalNetworkUsageDescription" = "Обмен с Apple TV и другими устройствами и проверка указанных вами узлов в локальной сети.";
+"NSLocationWhenInUseUsageDescription" = "Проверка состояния разрешения для сетевых настроек. Координаты не собираются.";

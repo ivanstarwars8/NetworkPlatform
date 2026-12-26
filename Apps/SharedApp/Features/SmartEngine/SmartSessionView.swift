@@ -45,7 +45,7 @@ struct SmartAccess: ViewModifier {
         let local = LAContext()
         context = local
         Task { @MainActor in
-            let ok = (try? await local.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: "Открыть настройки и профили")) == true
+            let ok = (try? await local.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: String(localized: "Открыть настройки и профили"))) == true
             guard context === local, phase != .background else { return }
             context = nil
             unlocked = ok
@@ -122,7 +122,7 @@ struct SmartSessionView: View {
                     .disabled(lock)
                     .onChange(of: indexed) { updateSearch() }
                 if indexed { Button("Обновить поисковый индекс") { updateSearch() } }
-                if let error { Text(error) }
+                if let error { Text(LocalizedStringKey(error)) }
             } header: { Text("Приватность") } footer: {
                 Text("После ухода в фон для входа потребуется Face ID, Touch ID или код iPhone. Системные виджеты и команды работают отдельно. Поиск показывает только страну и номер избранного узла, без адресов и ключей.")
             }
@@ -142,7 +142,7 @@ struct SmartSessionView: View {
             defer { busy = false }
             let auth = LAContext()
             do {
-                guard try await auth.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: "Изменить защиту приложения") else { return }
+                guard try await auth.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: String(localized: "Изменить защиту приложения")) else { return }
                 if value { indexed = false }
                 lock = value
                 error = nil

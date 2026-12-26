@@ -20,6 +20,7 @@ actor SmartSession {
     private var delayed: Task<Void, Never>?
     private var epoch = UUID()
     private var path: String?
+    private var generation: UInt64 = 0
     private var signedIn = false
     private var busy = false
     private var lastRun: Date?
@@ -44,10 +45,6 @@ actor SmartSession {
         if path == nil { try await Task.sleep(for: .milliseconds(35)) }
         guard token == epoch else { throw TunnelIPCError(.cancelled, "smart check stopped") }
         try await check()
-        guard result?.verified == true else {
-            // Diagnostics remain available on a working automatic group. Never label this as verified.
-            return
-        }
     }
 
     private nonisolated static func networkKey(_ p: NWPath) -> String? {
@@ -82,8 +79,8 @@ actor SmartSession {
     /// The app always gets the final say when switching manually.
     func manual(_ selection: TunnelGroupSelection) {
         guard let plan, plan.group == selection.group else { return }
-        auto = !plan.members.contains { $0.tag == selection.member } && selection.member == nil
-        if let m = selection.member { auto = m == plan.automaticMember }
+        generation &+= 1
+        auto = selection.member == plan.automaticMember
         result = nil
         delayed?.cancel()
         if busy { CBridgeBinding.cancelCheck() }
@@ -95,8 +92,10 @@ actor SmartSession {
         path = key
         lastChange = Date()
         guard changed else { return }
+        generation &+= 1
         delayed?.cancel()
         result = nil
+        if busy { CBridgeBinding.cancelCheck() }
         guard signedIn, auto, key != nil, plan?.recheck == true else { return }
         let delay = max(1.0, 10.0 - Date().timeIntervalSince(lastRun ?? .distantPast))
         delayed = Task { [weak self] in
@@ -112,6 +111,7 @@ actor SmartSession {
         }
         let network = path ?? "unknown"
         let owner = epoch
+        let version = generation
         busy = true
         defer { if owner == epoch { busy = false } }
         let now = Date()
@@ -131,7 +131,7 @@ actor SmartSession {
         let raw = try await CoreDeadline.run(.statistics, timeout: 3.2) {
             CBridgeBinding.runCheck(payload)
         }
-        guard epoch == owner, auto, (network == "unknown" || path == network) else {
+        guard epoch == owner, auto, version == generation else {
             throw TunnelIPCError(.cancelled, "network or selection changed")
         }
         let reply = try JSONDecoder().decode(Reply.self, from: Data(raw.utf8))
@@ -155,13 +155,13 @@ actor SmartSession {
             try await CoreDeadline.run(.statistics, timeout: 1) {
                 try await core.selectGroupMember(group: plan.group, member: winner)
             }
-        } else if signedIn, result == nil {
+        } else if signedIn {
             // On a changed network remove a stale forced route and let the native group recover.
             try await CoreDeadline.run(.statistics, timeout: 1) {
                 try await core.selectGroupMember(group: plan.group, member: plan.automaticMember)
             }
         }
-        guard owner == epoch, auto else { return }
+        guard owner == epoch, auto, generation == version else { return }
         result = report
     }
 }

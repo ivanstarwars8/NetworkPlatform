@@ -97,7 +97,7 @@ struct SmartConnectView: View {
                             .disabled(!SmartCheckPlan.allowed(endpoint))
                         Toggle("Повторять при смене сети", isOn: $onPath)
                         Toggle("Экономия трафика", isOn: $economy)
-                        if let notice { Text(notice).foregroundStyle(.secondary) }
+                        if let notice { Text(LocalizedStringKey(notice)).foregroundStyle(.secondary) }
                     } header: {
                         Text("Подтверждение маршрута")
                     } footer: {

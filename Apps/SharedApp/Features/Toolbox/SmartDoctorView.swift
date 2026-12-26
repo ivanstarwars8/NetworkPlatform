@@ -261,7 +261,7 @@ private struct DoctorSample: View {
 
     var body: some View {
         DisclosureGroup {
-            Text(reason).font(.subheadline)
+            Text(LocalizedStringKey(reason)).font(.subheadline)
             if sample.status != "skipped" {
                 ValueRow("До первого байта", value: time(sample.ttfbMs))
                 ValueRow("16 КиБ", value: time(sample.ms16))
@@ -273,7 +273,7 @@ private struct DoctorSample: View {
         } label: {
             VStack(alignment: .leading, spacing: 4) {
                 Text(verbatim: name).lineLimit(2)
-                Text(status).font(.caption).foregroundStyle(.secondary)
+                Text(LocalizedStringKey(status)).font(.caption).foregroundStyle(.secondary)
             }
         }
     }

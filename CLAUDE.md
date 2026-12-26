@@ -4,7 +4,7 @@
 
 ## Актуально для iOS, 26.12.2026
 
-GO BULL Scope 0.2.1 (426), ветка scope/ios, текущее состояние в начале STATUS.md. Детали ноября ниже оставлены как история. Для iOS у Mihomo отдельная группа Keychain, у Xray прежний App Group. Команды для внутренних сборок в начале Documentation/Apple/TESTFLIGHT.md. Другие проекты и их данные не используются.
+Go Bull Smart Engine 0.3.0, ветка scope/ios, текущее состояние в начале STATUS.md. Детали ноября ниже оставлены как история. Для iOS у Mihomo отдельная группа Keychain, у Xray прежний App Group. Команды для внутренних сборок в начале Documentation/Apple/TESTFLIGHT.md. Другие проекты и их данные не используются.
 
 ## Что это
 

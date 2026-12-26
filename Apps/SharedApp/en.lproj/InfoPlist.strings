@@ -1,0 +1,4 @@
+"NSCameraUsageDescription" = "Scan QR codes to import configurations and servers.";
+"NSFaceIDUsageDescription" = "Use Face ID to unlock profiles and settings on this device.";
+"NSLocalNetworkUsageDescription" = "Share data with Apple TV and other devices and test hosts you specify on your local network.";
+"NSLocationWhenInUseUsageDescription" = "Check location permission for network settings. The app does not collect coordinates.";
