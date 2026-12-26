@@ -30,7 +30,7 @@ struct ScopeGeoView: View {
                 if database != nil {
                     Button("Удалить базу", role: .destructive) { deleting = true }
                 }
-                if let error { Text(verbatim: error).foregroundStyle(.secondary) }
+                if let error { Text(LocalizedStringKey(error)).foregroundStyle(.secondary) }
             } footer: {
                 Text("Импортируйте свою базу GeoLite2 Country или City в формате MMDB до 128 МБ. Для обновления выберите новый файл. База используется для локальной проверки страны IP-адреса.")
             }
@@ -42,10 +42,11 @@ struct ScopeGeoView: View {
                         .onChange(of: address) { result = nil }
                     Button("Определить страну") { lookup(database) }
                         .disabled(address.isEmpty)
-                    if let result { Text(verbatim: result) }
+                    if let result { Text(LocalizedStringKey(result)) }
                 }
             }
         }
+        .modifier(ScopeSettingsBackground())
         .navigationTitle("GeoLite2")
         .task { if database == nil { await load(nil) } }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.data]) { selection in

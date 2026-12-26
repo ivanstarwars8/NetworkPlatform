@@ -23,9 +23,9 @@ struct ScopeWidget: Widget {
             VStack(alignment: .leading) {
                 Text("GO BULL Scope").font(.title2.weight(.light))
                 HStack(spacing: 6) {
-                    tile("Главная", "power", "home", .teal)
-                    tile("Профили", "square.stack.3d.up", "profiles", .blue)
-                    if entry.tools { tile("Проверки", "scope", "tools", .indigo) }
+                    tile("Главная", "power", "home")
+                    tile("Профили", "square.stack.3d.up", "profiles")
+                    if entry.tools { tile("Проверки", "scope", "tools") }
                 }
             }
             .containerBackground(for: .widget) { Color.black }
@@ -36,14 +36,14 @@ struct ScopeWidget: Widget {
         .supportedFamilies([.systemMedium])
     }
 
-    private func tile(_ title: String, _ symbol: String, _ route: String, _ color: Color) -> some View {
+    private func tile(_ title: String, _ symbol: String, _ route: String) -> some View {
         Link(destination: URL(string: "gobullscope://" + route)!) {
             VStack {
-                Image(systemName: symbol).font(.title2)
+                Image(systemName: symbol).font(.title2).foregroundStyle(Color(red: 1, green: 181 / 255, blue: 116 / 255))
                 Text(title).font(.caption).lineLimit(1).minimumScaleFactor(0.7)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(color.gradient, in: RoundedRectangle(cornerRadius: 7))
+            .background(Color(white: 0.1), in: RoundedRectangle(cornerRadius: 7))
         }
     }
 }

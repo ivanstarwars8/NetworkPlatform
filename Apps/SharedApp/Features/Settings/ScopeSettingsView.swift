@@ -4,8 +4,6 @@ import DesignSystem
 import ProfileLibrary
 import TunnelAutomation
 import ConfigurationEngine
-import UserNotifications
-import CoreLocation
 import WidgetKit
 
 extension TunnelStartCompiler {
@@ -22,6 +20,16 @@ extension TunnelStartCompiler {
     }
 }
 
+struct ScopeSettingsBackground: ViewModifier {
+    @Environment(\.colorScheme) private var scheme
+
+    func body(content: Content) -> some View {
+        content
+            .scrollContentBackground(scheme == .dark ? .hidden : .automatic)
+            .background(scheme == .dark ? Color.black : Color.clear)
+    }
+}
+
 struct ScopeSettingsView: View {
     @EnvironmentObject private var tunnel: TunnelController
     @EnvironmentObject private var library: ProfileLibraryModel
@@ -32,100 +40,248 @@ struct ScopeSettingsView: View {
     @AppStorage("scope.haptics") private var haptics = true
     @AppStorage("scope.excludeZero") private var excludeZero = false
     @AppStorage("scope.retry") private var retry = true
-    @AppStorage("scope.reminder") private var reminder = false
     @State private var showReset = false
 
+    @State private var query = ""
+    @AppStorage("scope.mtu") private var packetSize = 1500
+    @AppStorage("scope.retention") private var retention = 0
+    @AppStorage("scope.overwrite") private var overwrite = false
+    @AppStorage("scope.rename") private var rename = false
+
     var body: some View {
+        let sections = ScopeSetting.sections(matching: query, xray: library.availableEngines.contains(.xray))
         List {
-            Section {
-                Picker(selection: $language) {
-                    Text("Русский").tag("ru")
-                    Text("English").tag("en")
-                    Text("Системный").tag("system")
-                } label: { Label("Язык", systemImage: "globe") }
-            }
-            Section("Дополнительно") {
-                NavigationLink {
-                    ScopeProbeView()
-                } label: {
-                    LabeledContent {
-                        Text(verbatim: probe).font(.body.monospaced())
-                    } label: { Label("Метод тестирования", systemImage: "stopwatch") }
+            ForEach(sections, id: \.group) { section in
+                Section {
+                    ForEach(section.rows) { item in
+                        row(item)
+                    }
+                } header: {
+                    Text(LocalizedStringKey(section.group.rawValue))
+                        .font(.subheadline.weight(.semibold))
+                        .textCase(nil)
+                } footer: {
+                    if section.group == .transport {
+                        Text("Изменения вступят в силу при следующем подключении из приложения. Они работают с Xray и Mihomo, кроме таймаутов TCP для Xray.")
+                    }
                 }
-                link("Виджет", "square.grid.2x2") { ScopeWidgetView() }
-                link("Быстрые ссылки", "link") { ScopeLinksView() }
-                link("Диагностика", "waveform.path.ecg") { DiagnosticsView() }
-                link("Внешний вид", "paintpalette") { ScopeAppearanceView() }
-            }
-            Section {
-                link("По требованию", "bolt") { AutomationScreen() }
-                link("Туннель", "point.3.connected.trianglepath.dotted") { ScopeTunnelView() }
-                link("Прокси", "square.stack.3d.up") { ProfilesScreen() }
-                if library.availableEngines.contains(.xray) {
-                    link("TCP", "arrow.left.arrow.right") { ScopeTCPView() }
-                }
-                link("UDP", "arrow.up.arrow.down") { ScopeUDPView() }
-                link("Tailscale", "circle.grid.3x3") { ScopeTailnetView() }
-            } header: {
-                Text("Туннель")
-            } footer: {
-                Text("Параметры транспорта и маршрутов применятся при следующем подключении из приложения.")
-            }
-            ScopePermissionsSection()
-            Section("Обновить") {
-                link("Конфигурация", "folder") { ScopeConfigUpdateView() }
-                link("Модули", "curlybraces") { ScopeModulesView() }
-                link("Подписки", "link") { ScopeSubscriptionsView() }
-                link("База данных GeoLite2", "globe.europe.africa") { ScopeGeoView() }
-            }
-            Section {
-                Toggle("Напоминание о туннеле", isOn: $reminder)
-                    .onChange(of: reminder) { _, value in ScopeReminder.update(enabled: value, connected: tunnel.status == .connected) }
-                Toggle("Повтор при сбое запуска", isOn: $retry)
-                Toggle("Автоповорот", isOn: $rotation)
-                Toggle("Сторонние клавиатуры", isOn: $keyboard)
-                Toggle("Исключить 0.0.0.0/31", isOn: $excludeZero)
-                Toggle("Тактильная обратная связь", isOn: $haptics)
-            } header: {
-                Text("Разное")
-            } footer: {
-                Text("Напоминание приходит через час после подключения, если разрешены уведомления. Повтор позволяет вернуться к рабочему профилю или сменить движок. Исключённые адреса идут вне туннеля.")
-            }
-            Section {
-                Button(role: .destructive) { showReset = true } label: {
-                    Label("Сбросить настройки", systemImage: "arrow.counterclockwise")
-                }
-                link("О программе", "info.circle") { SettingsScreen().navigationTitle("GO BULL Scope") }
             }
         }
+        .modifier(ScopeSettingsBackground())
         .navigationTitle("Настройки")
+        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always),
+                    prompt: "Поиск по приложению")
+        .autocorrectionDisabled()
+        .scrollDismissesKeyboard(.immediately)
+        .overlay {
+            if sections.isEmpty {
+                ContentUnavailableView {
+                    Label("Ничего не найдено", systemImage: "magnifyingglass")
+                } description: {
+                    Text("Попробуйте «цвет», «подписки» или «DNS».")
+                } actions: {
+                    Button("Очистить поиск") { query = "" }
+                }
+            }
+        }
         .confirmationDialog("Вернуть исходные настройки?", isPresented: $showReset, titleVisibility: .visible) {
             Button("Сбросить", role: .destructive) { reset() }
             Button("Отмена", role: .cancel) {}
         } message: {
-            Text("Оформление, разрешения приложения, тесты, транспорт и автоматизация вернутся к исходным параметрам. Автоподключение и блокировка трафика будут отключены. Профили, конфигурации, файлы и разрешения iOS сохранятся.")
+            Text("Оформление, тесты, транспорт и автоматизация вернутся к исходным параметрам. Автоподключение и блокировка трафика будут отключены. Профили, конфигурации, файлы и разрешения iOS сохранятся.")
         }
     }
 
-    private func link<Content: View>(_ title: LocalizedStringKey, _ symbol: String,
-                                     @ViewBuilder destination: @escaping () -> Content) -> some View {
-        NavigationLink(destination: destination) { Label(title, systemImage: symbol) }
+    @ViewBuilder private func row(_ item: ScopeSetting) -> some View {
+        switch item.id {
+        case .language:
+            Picker(selection: $language) {
+                Text("Русский").tag("ru")
+                Text("English").tag("en")
+                Text("Системный").tag("system")
+            } label: { ScopeSettingLabel(item: item) }
+        case .location, .clipboard, .notifications, .reminder:
+            ScopePermissionRow(item: item)
+        case .retry: toggle(item, $retry)
+        case .rotation: toggle(item, $rotation)
+        case .keyboard: toggle(item, $keyboard)
+        case .zero: toggle(item, $excludeZero)
+        case .haptics: toggle(item, $haptics)
+        case .overwrite: toggle(item, $overwrite)
+        case .rename: toggle(item, $rename)
+        case .retention:
+            Picker(selection: $retention) {
+                Text("Выключено").tag(0)
+                Text("Через 5 минут").tag(300)
+                Text("Через час").tag(3600)
+                Text("Через сутки").tag(86400)
+            } label: { ScopeSettingLabel(item: item) }
+            .onChange(of: retention) { ScopeJournal.shared.prune() }
+        case .provider:
+            Link(destination: ScopeSetting.providerGuide) {
+                HStack {
+                    ScopeSettingLabel(item: item)
+                    Spacer()
+                    Image(systemName: "arrow.up.right").accessibilityHidden(true)
+                }
+            }
+        case .reset:
+            Button(role: .destructive) { showReset = true } label: {
+                ScopeSettingLabel(item: item)
+            }
+        default:
+            NavigationLink {
+                destination(item.id)
+            } label: {
+                ScopeSettingLabel(item: item, value: currentValue(item.id))
+            }
+            .disabled(item.id == .exportServers && library.profiles.isEmpty)
+        }
+    }
+
+    private func toggle(_ item: ScopeSetting, _ selection: Binding<Bool>) -> some View {
+        Toggle(isOn: selection) { ScopeSettingLabel(item: item) }
+    }
+
+    private func currentValue(_ id: ScopeSetting.ID) -> String? {
+        switch id {
+        case .probe: return probe
+        case .mtu: return String(packetSize)
+        case .profiles: return library.profiles.isEmpty ? nil : String(library.profiles.count)
+        case .subscriptions: return library.subscriptionRecords.isEmpty ? nil : String(library.subscriptionRecords.count)
+        default: return nil
+        }
+    }
+
+    @ViewBuilder private func destination(_ id: ScopeSetting.ID) -> some View {
+        switch id {
+        case .profiles: ProfilesScreen()
+        case .subscriptions: ScopeSubscriptionsView()
+        case .automation: AutomationScreen()
+        case .appearance: ScopeAppearanceView()
+        case .engine: ScopeEngineView()
+        case .dns: DNSScreen()
+        case .routes: RulesScreen()
+        case .diagnostics: DiagnosticsView()
+        case .probe: ScopeProbeView()
+        case .geo: ScopeGeoView()
+        case .mtu: ScopeTunnelView()
+        case .tcp: ScopeTCPView()
+        case .udp: ScopeUDPView()
+        case .tailnet: ScopeTailnetView()
+        case .widget: ScopeWidgetView()
+        case .links: ScopeLinksView()
+        case .config: ScopeConfigUpdateView()
+        case .modules: ScopeModulesView()
+        case .about: SettingsScreen().navigationTitle("GO BULL Scope")
+        case .files: ScopeConfigView()
+        case .shareFile: ScopeConfigSharing()
+        case .simulator: RouteSimulatorScreen()
+        case .backup: ScopeArchiveView(backup: true)
+        case .transfer: ScopeTransferView()
+        case .proxyLog: ScopeLogView(kind: .proxy)
+        case .dnsLog: ScopeLogView(kind: .dns)
+        case .importServers: ScopeServerImportView()
+        case .exportServers: ScopeArchiveView(backup: false)
+        case .deleteServers: ScopeDataView()
+        case .statistics: AnalyzerScreen()
+        case .ping: TCPPingTool()
+        case .port: PortCheckTool()
+        case .lookup: DNSLookupTool()
+        case .leak: DNSLeakTool()
+        case .addresses: AddressesTool()
+        case .timing: HTTPSTimingTool()
+        case .certificate: CertificateTool()
+        case .retry, .zero, .language, .rotation, .haptics, .keyboard, .reminder, .location, .notifications,
+             .clipboard, .provider, .reset, .retention, .overwrite, .rename: EmptyView() // Inline controls.
+        }
     }
 
     private func reset() {
         let keys = ["language", "probe", "timeout", "autorotate", "keyboard", "haptics", "excludeZero",
-                    "excludeTailnet", "retry", "reminder", "appearance", "accent", "clipboard", "widgetTools",
+                    "excludeTailnet", "retry", "reminder", "appearance", "photoTiles", "accent", "clipboard", "widgetTools",
                     "mtu", "handshake", "idle", "udp", "overwrite", "rename", "retention"]
         for key in keys { UserDefaults.standard.removeObject(forKey: "scope." + key) }
+        ScopeJournal.shared.prune()
         tunnel.updateAutomation(AutomationSettings())
         ScopeReminder.update(enabled: false, connected: false)
         WidgetCenter.shared.reloadAllTimelines()
     }
 }
 
+struct ScopeSettingLabel: View {
+    let item: ScopeSetting
+    var value: String? = nil
+    @ScaledMetric(relativeTo: .body) private var iconSize = 35
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        HStack(spacing: 12) {
+            if !typeSize.isAccessibilitySize {
+                Image(systemName: item.icon)
+                    .font(.body.weight(.medium))
+                    .foregroundStyle(item.id == .reset ? AnyShapeStyle(.red) : AnyShapeStyle(.tint))
+                    .frame(width: iconSize, height: iconSize)
+                    .background {
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .fill(item.id == .reset ? AnyShapeStyle(.red) : AnyShapeStyle(.tint)).opacity(0.11)
+                    }
+                    .accessibilityHidden(true)
+            }
+            VStack(alignment: .leading, spacing: 3) {
+                Text(LocalizedStringKey(item.title))
+                    .font(.body.weight(.medium))
+                    .foregroundStyle(item.id == .reset ? Color.red : Color.primary)
+                if !item.detail.isEmpty {
+                    Text(LocalizedStringKey(item.detail))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+                if typeSize.isAccessibilitySize, let value { Text(verbatim: value).foregroundStyle(.secondary) }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .layoutPriority(1)
+            if let value, !typeSize.isAccessibilitySize {
+                Spacer(minLength: 0)
+                Text(verbatim: value).font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
+                    .fixedSize()
+            }
+        }
+        .padding(.vertical, 4)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Show the same live compatibility and lock state as the selected profile, without hunting through its servers.
+struct ScopeEngineView: View {
+    @EnvironmentObject private var library: ProfileLibraryModel
+    @EnvironmentObject private var tunnel: TunnelController
+
+    var body: some View {
+        List {
+            if let profile = library.selectedProfile {
+                Section {
+                    NavigationLink { ProfileDetailView(profileID: profile.id) } label: {
+                        LabeledContent("Профиль", value: profile.name)
+                    }
+                }
+                EngineChoiceSection(profile: profile, isLocked: tunnel.phase.action != .connect)
+            } else {
+                ContentUnavailableView("Выберите профиль", systemImage: "server.rack",
+                                       description: Text("Движок задаётся отдельно для каждого профиля."))
+            }
+            NavigationLink("Серверы и профили") { ProfilesScreen() }
+        }
+        .modifier(ScopeSettingsBackground())
+        .navigationTitle("Движок профиля")
+    }
+}
+
 struct ScopeAppearanceView: View {
-    @AppStorage("scope.appearance") private var theme = "system"
-    @AppStorage("scope.accent") private var accent = "cyan"
+    @Environment(\.colorScheme) private var colorScheme
+    @AppStorage("scope.appearance") private var theme = "dark"
+    @AppStorage("scope.photoTiles") private var photoTiles = true
+    @AppStorage("scope.accent") private var accent = "honey"
 
     var body: some View {
         Form {
@@ -136,7 +292,15 @@ struct ScopeAppearanceView: View {
                     Text("Тёмная").tag("dark")
                 }.pickerStyle(.segmented)
             }
+            Section {
+                Toggle("Фотографии на плитках", isOn: $photoTiles)
+            } footer: {
+                Text("Если выключить фотографии, на главном экране останутся однотонные плитки. Чтобы выбрать своё фото, удерживайте плитку на главной.")
+            }
             Section("Акцент") {
+                swatch("Мёд", "honey", colorScheme == .dark
+                       ? Color(red: 1, green: 181 / 255, blue: 116 / 255)
+                       : Color(red: 171 / 255, green: 78 / 255, blue: 36 / 255))
                 swatch("Голубой", "cyan", .cyan)
                 swatch("Синий", "blue", .blue)
                 swatch("Лайм", "lime", Color(red: 0.55, green: 0.8, blue: 0.13))
@@ -144,6 +308,7 @@ struct ScopeAppearanceView: View {
                 swatch("Розовый", "pink", .pink)
             }
         }
+        .modifier(ScopeSettingsBackground())
         .navigationTitle("Внешний вид")
     }
 
@@ -162,7 +327,7 @@ struct ScopeAppearanceView: View {
     }
 }
 
-private struct ScopeProbeView: View {
+struct ScopeProbeView: View {
     @AppStorage("scope.probe") private var method = "CONNECT"
     @AppStorage("scope.timeout") private var timeout = 3
 
@@ -175,10 +340,16 @@ private struct ScopeProbeView: View {
             Section {
                 Stepper("Таймаут, с — \(timeout)", value: $timeout, in: 1...10)
             } footer: {
-                Text("CONNECT измеряет установку TCP-соединения. TLS дополнительно проверяет рукопожатие и сертификат адреса сервера. Для узлов с другим именем сертификата используйте CONNECT. Проверка запускается вручную из профиля при отключённом туннеле.")
+                Text("CONNECT измеряет время установки соединения. TLS дополнительно проверяет сертификат. Если имя в сертификате отличается от адреса сервера, выберите CONNECT.")
+            }
+            Section {
+                NavigationLink("Выбрать профиль для проверки") { ProfilesScreen() }
+            } footer: {
+                Text("Отключите туннель, откройте нужный профиль и нажмите «Проверить».")
             }
         }
-        .navigationTitle("Метод тестирования")
+        .modifier(ScopeSettingsBackground())
+        .navigationTitle("Проверка серверов")
     }
 }
 
@@ -192,6 +363,7 @@ private struct ScopeWidgetView: View {
                 Text("Чтобы добавить виджет, удерживайте свободное место на экране «Домой». В меню редактирования выберите виджет GO BULL Scope.")
             }
         }
+        .modifier(ScopeSettingsBackground())
         .navigationTitle("Виджет")
     }
 }
@@ -213,6 +385,7 @@ private struct ScopeLinksView: View {
                 Text("Используйте ссылки для перехода в раздел из «Команд». Они не запускают подключение.")
             }
         }
+        .modifier(ScopeSettingsBackground())
         .navigationTitle("Быстрые ссылки")
     }
 
@@ -237,7 +410,7 @@ private struct ScopeLinksView: View {
     }
 }
 
-private struct ScopeTunnelView: View {
+struct ScopeTunnelView: View {
     @AppStorage("scope.mtu") private var mtu = 1500
     var body: some View {
         Form {
@@ -245,12 +418,13 @@ private struct ScopeTunnelView: View {
                 Stepper("MTU — \(mtu)", value: $mtu, in: 1280...1500, step: 10)
                 Button("По умолчанию") { mtu = 1500 }
             } footer: {
-                Text("Размер пакета в байтах одинаков для интерфейса и движка. Применяется при новом подключении из приложения.")
+                Text("Если соединение есть, но большие страницы не загружаются, попробуйте уменьшить MTU. После изменения подключитесь заново. По умолчанию используется 1500 байт.")
             }
             NavigationLink("DNS") { DNSScreen() }
             NavigationLink("Правила маршрутизации") { RulesScreen() }
             NavigationLink("Автоподключение и защита трафика") { AutomationScreen() }
         }
+        .modifier(ScopeSettingsBackground())
         .navigationTitle("Туннель")
     }
 }
@@ -261,15 +435,17 @@ private struct ScopeTCPView: View {
     var body: some View {
         Form {
             Section {
-                Stepper("Рукопожатие, с — \(handshake)", value: $handshake, in: 1...60)
-                Stepper("Без трафика, с — \(idle)", value: $idle, in: 10...300, step: 10)
+                Stepper("Установка связи, с — \(handshake)", value: $handshake, in: 1...60)
+                Stepper("Простой, с — \(idle)", value: $idle, in: 10...300, step: 10)
                 Button("По умолчанию") { handshake = 10; idle = 30 }
             } header: {
                 Text("Xray")
             } footer: {
-                Text("Таймауты применяются к соединениям уровня 0 при новом подключении. Длительное ожидание закрытия неактивных соединений повышает расход памяти.")
+                Text("Установка связи ограничивает время на начало обмена данными. Простой задаёт, сколько секунд держать открытым неактивное соединение. Чем дольше, тем выше расход памяти. Эти значения используются только в Xray.")
             }
-        }.navigationTitle("TCP")
+        }
+        .modifier(ScopeSettingsBackground())
+        .navigationTitle("TCP")
     }
 }
 
@@ -286,9 +462,11 @@ private struct ScopeUDPView: View {
             } header: {
                 Text("Транспорт")
             } footer: {
-                Text("Ограничение применяется к входящим в туннель пакетам. Разрешение имён и транспорт самого сервера сохраняются.")
+                Text("Блокировка порта 443 ограничит QUIC. При полной блокировке UDP могут перестать работать звонки и игры. Запросы DNS и связь самого движка с сервером сохранятся.")
             }
-        }.navigationTitle("UDP")
+        }
+        .modifier(ScopeSettingsBackground())
+        .navigationTitle("UDP")
     }
 }
 
@@ -305,11 +483,12 @@ private struct ScopeTailnetView: View {
                 Text("Трафик к этим сетям пойдёт вне туннеля. Диапазон IPv4 также используют операторы связи. Это исключение маршрутов не запускает клиент Tailscale и не создаёт соединение с сетью.")
             }
         }
+        .modifier(ScopeSettingsBackground())
         .navigationTitle("Tailscale")
     }
 }
 
-private struct ScopeSubscriptionsView: View {
+struct ScopeSubscriptionsView: View {
     @EnvironmentObject private var library: ProfileLibraryModel
     @State private var updating = false
     var body: some View {
@@ -332,13 +511,22 @@ private struct ScopeSubscriptionsView: View {
                     } label: {
                         VStack(alignment: .leading) {
                             Text(verbatim: profile.name)
-                            Text(SubscriptionSummaryRow.line(library.subscriptionRecords[profile.id], refreshing: library.refreshingSubscriptions.contains(profile.id))).font(.caption).foregroundStyle(.secondary)
+                            if library.refreshingSubscriptions.contains(profile.id) {
+                                Text("Обновление…").font(.caption).foregroundStyle(.secondary)
+                            } else if case .failed? = library.subscriptionRecords[profile.id]?.lastOutcome {
+                                Text("Не удалось обновить").font(.caption).foregroundStyle(.red)
+                            } else if let date = library.subscriptionRecords[profile.id]?.lastSuccess {
+                                Text(date, style: .relative).font(.caption).foregroundStyle(.secondary)
+                            } else {
+                                Text("Ещё не обновлялась").font(.caption).foregroundStyle(.secondary)
+                            }
                         }
                     }
-                    .accessibilityLabel(profile.name)
                 }
             }
-        }.navigationTitle("Подписки")
+        }
+        .modifier(ScopeSettingsBackground())
+        .navigationTitle("Подписки")
     }
 }
 

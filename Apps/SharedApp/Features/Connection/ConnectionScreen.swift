@@ -23,6 +23,7 @@ struct ConnectionScreen: View {
     @State private var showingImport = false
 
     #if os(iOS)
+    @State private var tilePage: ScopeTilePage?
     @State private var scan = false
     @State private var pendingQR = ""
     @State private var confirmQR = false
@@ -43,9 +44,10 @@ struct ConnectionScreen: View {
         List {
             #if os(iOS)
             Section {
-                ScopeTiles(phase: phase, throughput: throughput, showingImport: $showingImport)
+                ScopeTiles(phase: phase, throughput: throughput, showingImport: $showingImport, page: $tilePage)
                     .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets())
+                    .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 12, trailing: 16))
+                    .listSectionSeparator(.hidden)
                     .plainListRow()
             }
             if library.selectedProfile != nil { profileSection }
@@ -97,6 +99,8 @@ struct ConnectionScreen: View {
         }
         .bykGroupedList()
         #if os(iOS)
+        .listStyle(.plain)
+        .navigationDestination(item: $tilePage) { $0.destination }
         .navigationTitle("GO BULL Scope")
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
@@ -116,7 +120,13 @@ struct ConnectionScreen: View {
                 pendingQR = ""
                 Task { _ = await library.importText(text) }
             }
-        } message: { Text("Адрес подписки будет запрошен по сети. Продолжайте только для доверенного QR-кода.") }
+        } message: {
+            if let host = (try? ScopeProviderLink.parse(pendingQR))?.host {
+                Text("Загрузить подписку с \(host)?")
+            } else {
+                Text("Адрес подписки будет запрошен по сети. Продолжайте только для доверенного QR-кода.")
+            }
+        }
         #else
         .navigationTitle("Подключение")
         #endif

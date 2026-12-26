@@ -13,13 +13,16 @@ enum ScopeReminder {
         guard enabled && connected else { return }
         let content = UNMutableNotificationContent()
         content.title = "GO BULL Scope"
-        content.body = "Прошёл час после подключения. Проверьте, нужен ли ещё туннель."
+        let language = UserDefaults.standard.string(forKey: "scope.language") ?? "ru"
+        let bundle = Bundle.main.url(forResource: language, withExtension: "lproj").flatMap { Bundle(url: $0) } ?? .main
+        content.body = bundle.localizedString(forKey: "Прошёл час после подключения. Проверьте, нужен ли ещё туннель.", value: nil, table: nil)
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 3600, repeats: false)
         center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger)) { _ in }
     }
 }
 
-struct ScopePermissionsSection: View {
+struct ScopePermissionRow: View {
+    let item: ScopeSetting
     @Environment(\.scenePhase) private var phase
     @Environment(\.openURL) private var openURL
     @EnvironmentObject private var tunnel: TunnelController
@@ -47,44 +50,70 @@ struct ScopePermissionsSection: View {
     }
 
     var body: some View {
-        Section {
-            Button { openSettings() } label: {
-                LabeledContent {
-                    Text(locationStatus)
-                } label: { Label("Местоположение", systemImage: "location") }
-            }
-            Button {
-                if notifications == .notDetermined {
-                    Task {
-                        do {
-                            let allowed = try await UNUserNotificationCenter.current().requestAuthorization(options: [.alert])
-                            if allowed { ScopeReminder.update(enabled: reminder, connected: tunnel.status == .connected) }
-                        } catch { self.error = true }
-                        await refresh()
-                    }
-                } else {
-                    openSettings()
+        Group {
+            switch item.id {
+            case .location:
+                Button { openSettings() } label: {
+                    LabeledContent { Text(locationStatus) } label: { ScopeSettingLabel(item: item) }
                 }
-            } label: {
-                LabeledContent {
-                    Text(notificationStatus)
-                } label: { Label("Уведомления", systemImage: "bell") }
+            case .notifications:
+                Button {
+                    if notifications == .notDetermined {
+                        Task { await authorize(enablingReminder: false) }
+                    } else { openSettings() }
+                } label: {
+                    LabeledContent { Text(notificationStatus) } label: { ScopeSettingLabel(item: item) }
+                }
+                .disabled(notifications == nil)
+            case .reminder:
+                Toggle(isOn: Binding(get: { reminder }, set: setReminder)) {
+                    ScopeSettingLabel(item: item)
+                }
+                .disabled(working)
+            case .clipboard:
+                Toggle(isOn: $clipboard) { ScopeSettingLabel(item: item) }
+            default:
+                EmptyView()
             }
-            .disabled(notifications == nil)
-            Toggle(isOn: $clipboard) { Label("Буфер обмена", systemImage: "doc.on.clipboard") }
-            if error { Text("Не удалось запросить разрешение. Проверьте настройки iOS.").foregroundStyle(.secondary) }
-        } header: {
-            Text("Разрешения")
-        } footer: {
-            Text("Координаты не собираются. Уведомления нужны для напоминаний. Переключатель буфера управляет кнопками копирования и вставки в приложении. Системные ограничения iOS сохраняются.")
         }
         .task(id: phase) {
-            if phase == .active { await refresh() }
+            guard phase == .active else { return }
+            if item.id == .location { location = CLLocationManager().authorizationStatus }
+            if item.id == .notifications { await refresh() }
+        }
+        .alert("Нужны уведомления", isPresented: $error) {
+            Button("Настройки iOS") { openSettings() }
+            Button("Отмена", role: .cancel) {}
+        } message: {
+            Text("Разрешите уведомления в iOS и включите напоминание ещё раз.")
         }
     }
 
+    @State private var working = false
+
+    private func setReminder(_ enabled: Bool) {
+        if enabled {
+            Task { await authorize(enablingReminder: true) }
+        } else {
+            reminder = false
+            ScopeReminder.update(enabled: false, connected: false)
+        }
+    }
+
+    private func authorize(enablingReminder: Bool) async {
+        guard !working else { return }
+        working = true
+        defer { working = false }
+        do {
+            let allowed = try await UNUserNotificationCenter.current().requestAuthorization(options: [.alert])
+            await refresh()
+            guard allowed else { error = true; return }
+            if enablingReminder { reminder = true }
+            ScopeReminder.update(enabled: reminder, connected: tunnel.status == .connected)
+        } catch { self.error = true }
+    }
+
     private func refresh() async {
-        location = CLLocationManager().authorizationStatus
         notifications = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
     }
 

@@ -82,25 +82,25 @@ public enum Palette {
     public static func color(_ role: ColorRole, _ appearance: Appearance) -> RGB {
         switch (role, appearance) {
         case (.background, .light): return RGB(hex: 0xEEF1F3)
-        case (.background, .dark): return RGB(hex: 0x15191D)
+        case (.background, .dark): return RGB(hex: 0x000000)
         case (.surface, .light): return RGB(hex: 0xFFFFFF)
-        case (.surface, .dark): return RGB(hex: 0x1E2429)
+        case (.surface, .dark): return RGB(hex: 0x171719)
         case (.ink, .light): return RGB(hex: 0x1B2228)
-        case (.ink, .dark): return RGB(hex: 0xE6EAED)
+        case (.ink, .dark): return RGB(hex: 0xFAF7F1)
         case (.secondaryInk, .light): return RGB(hex: 0x5B6670)
-        case (.secondaryInk, .dark): return RGB(hex: 0x93A0AA)
+        case (.secondaryInk, .dark): return RGB(hex: 0xB4B1AD)
         case (.accent, .light): return RGB(hex: 0xA2772A)
         case (.accent, .dark): return RGB(hex: 0xC99A45)
         case (.accentText, .light): return RGB(hex: 0x8F6620)
         case (.accentText, .dark): return RGB(hex: 0xC99A45)
         case (.onAccent, .light): return RGB(hex: 0xFFFFFF)
-        case (.onAccent, .dark): return RGB(hex: 0x15191D)
+        case (.onAccent, .dark): return RGB(hex: 0x000000)
         case (.alert, .light): return RGB(hex: 0xB3412E)
         case (.alert, .dark): return RGB(hex: 0xE06A55)
         case (.good, .light): return RGB(hex: 0x2E7D5B)
         case (.good, .dark): return RGB(hex: 0x4FB487)
         case (.separator, .light): return RGB(hex: 0xD5DBE0)
-        case (.separator, .dark): return RGB(hex: 0x2C343B)
+        case (.separator, .dark): return RGB(hex: 0x2A2928)
         }
     }
 }

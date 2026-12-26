@@ -4,13 +4,13 @@ import XCTest
 final class PaletteTests: XCTestCase {
     func testSpecifiedValues() {
         XCTAssertEqual(Palette.color(.background, .light).description, "#EEF1F3")
-        XCTAssertEqual(Palette.color(.background, .dark).description, "#15191D")
+        XCTAssertEqual(Palette.color(.background, .dark).description, "#000000")
         XCTAssertEqual(Palette.color(.surface, .light).description, "#FFFFFF")
-        XCTAssertEqual(Palette.color(.surface, .dark).description, "#1E2429")
+        XCTAssertEqual(Palette.color(.surface, .dark).description, "#171719")
         XCTAssertEqual(Palette.color(.ink, .light).description, "#1B2228")
-        XCTAssertEqual(Palette.color(.ink, .dark).description, "#E6EAED")
+        XCTAssertEqual(Palette.color(.ink, .dark).description, "#FAF7F1")
         XCTAssertEqual(Palette.color(.secondaryInk, .light).description, "#5B6670")
-        XCTAssertEqual(Palette.color(.secondaryInk, .dark).description, "#93A0AA")
+        XCTAssertEqual(Palette.color(.secondaryInk, .dark).description, "#B4B1AD")
         XCTAssertEqual(Palette.color(.accent, .light).description, "#A2772A")
         XCTAssertEqual(Palette.color(.accent, .dark).description, "#C99A45")
         XCTAssertEqual(Palette.color(.alert, .light).description, "#B3412E")

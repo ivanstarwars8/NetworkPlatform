@@ -183,7 +183,14 @@ final class ProfileLibraryModel: ObservableObject {
         defer { isImporting = false }
         importNotices = []
         do {
-            switch try ImportInput.classify(text) {
+            let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            let input: ImportInput
+            if trimmed.prefix("gobullscope://".count).lowercased() == "gobullscope://" {
+                input = .subscriptionURL(try ScopeProviderLink.parse(trimmed))
+            } else {
+                input = try ImportInput.classify(text)
+            }
+            switch input {
             case let .subscriptionURL(url):
                 guard let subscriptions = subscriptions else { return false }
                 if policy.overwrite, let match = profiles.first(where: { SubscriptionManager.url(of: $0)?.absoluteString == url.absoluteString }) {
@@ -223,6 +230,8 @@ final class ProfileLibraryModel: ObservableObject {
             lastError = nil
             publish()
             return true
+        } catch is ScopeProviderLink.Failure {
+            lastError = "Неверная ссылка провайдера. Запросите новый адрес подписки."
         } catch let failure as ProfileImportFailure {
             importNotices = failure.notices
             lastError = "Не удалось импортировать: \(ProfileImporter.describe(failure)). Проверьте ссылку или подписку."

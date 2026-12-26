@@ -53,6 +53,12 @@ struct SettingsScreen: View {
             Section {
                 ValueRow("Версия", value: SettingsScreen.versionText)
                 ValueRow("Движки в сборке", value: library.availableEngines.map(SettingsScreen.engineName).joined(separator: ", "))
+                #if os(iOS)
+                Link(destination: ScopeSetting.providerGuide) {
+                    Label("Руководство для провайдеров", systemImage: "book")
+                }
+                .bykRow()
+                #endif
                 NavigationLink {
                     FontLicencesView()
                 } label: {
