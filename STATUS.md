@@ -1,5 +1,13 @@
 # STATUS
 
+## 26.12.2026 · Go Bull Smart Engine 0.3.1 (441)
+
+Dual `1532874`, iOS и iPadOS от 17.0. [Подпись и загрузка](https://github.com/ivanstarwars8/NetworkPlatform/actions/runs/52011926510) завершены, Apple вернула `VALID`. Группа oz получает внутренние сборки автоматически. [Проверка TestFlight](https://github.com/ivanstarwars8/NetworkPlatform/actions/runs/52014676427) — `MISSING_EXPORT_COMPLIANCE`. Установка ждёт декларации владельца. Предупреждение 90725 о будущем переходе на SDK 27 не блокирует загрузку.
+
+- После сообщения о работающем туннеле без ответов добавлены диагностика доставки пакетов и [ограниченные проверки с восстановлением](Documentation/Apple/SMART_CONNECT.md) для Xray и Mihomo. Исправлен учёт отказов записи в iOS и маршрут DNS по TCP в Xray. Причина конкретного инцидента на iPhone пока не установлена. Нужна [проверка устройства](Documentation/Apple/SCOPE_TEST.md).
+- [Проверки Swift](https://github.com/ivanstarwars8/NetworkPlatform/actions/runs/52011736629) на `f5d3721` прошли на macOS (810) и Linux (809), включая 14 проверок зависания и восстановления. Проверены типы iOS и watchOS. [Снимки симулятора](https://github.com/ivanstarwars8/NetworkPlatform/actions/runs/52011158353) на `c1d2893` показывают новые плитки и тему «Сияние» с пустой библиотекой.
+- [Xray](https://github.com/ivanstarwars8/NetworkPlatform/actions/runs/52011183950) и [Mihomo](https://github.com/ivanstarwars8/NetworkPlatform/actions/runs/52011864432) на синтетическом стенде прошли по 10 успешных выборов с контрольной передачей 256 КиБ и по два сценария недоступности. Исправлена гонка при изменении уровня журнала Mihomo, пять повторов TestLifecycleAndLogs с детектором гонок прошли. Отдельно остаются известные предупреждения детектора в Vision обоих ядер и GetObservation Xray. Связь с проблемой на устройстве не установлена.
+
 ## 26.12.2026 · Go Bull Smart Engine 0.3.0 (436)
 
 Исправление NEVPNErrorDomain 2 для обоих движков. Сборка `c65ef66`, [подпись и загрузка](https://github.com/ivanstarwars8/NetworkPlatform/actions/runs/51994711967) прошли, Apple вернула `VALID`. [Повторная проверка Apple](https://github.com/ivanstarwars8/NetworkPlatform/actions/runs/51996610979) — `MISSING_EXPORT_COMPLIANCE`. Apple ожидает декларацию владельца о шифровании. До её принятия установка этой сборки недоступна.
