@@ -20,12 +20,17 @@ on:
   pull_request:
     paths: *paths
   workflow_dispatch:
+    inputs:
+      ui_only:
+        description: Check only the iOS app and widget
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: swift-package-${{ github.ref }}
+  group: swift-package-${{ github.ref }}-${{ inputs.ui_only }}
   cancel-in-progress: true
 
 jobs:
@@ -41,6 +46,7 @@ jobs:
           export DEVELOPER_DIR="$x/Contents/Developer"
           Tools/check-ios-ui.sh
   macos:
+    if: inputs.ui_only != true
     name: swift build + test (macOS)
     runs-on: macos-15-intel
     timeout-minutes: 30
@@ -59,6 +65,7 @@ jobs:
           grep -E "Test Suite 'All tests' (passed|failed)" -A1 swift-test.log | tee -a "$GITHUB_STEP_SUMMARY"
 
   linux:
+    if: inputs.ui_only != true
     name: swift build + test (Linux, not Apple)
     runs-on: ubuntu-latest
     container: swift:5.10

@@ -16,4 +16,4 @@ xcrun swiftc "${args[@]}" -module-name ScopeWidget -application-extension Apps/W
 find Apps/SharedApp Apps/WidgetShared Extensions/PacketTunnel/Shared -type f -name '*.swift' | sort > "$scratch/files"
 xcrun swiftc "${args[@]}" -module-name NetworkPlatform -D NP_ENGINE_XRAY -D NP_ENGINE_MIHOMO \
     -I "$bin/Modules" -Xcc "-fmodule-map-file=$bin/CNetworkToolbox.build/module.modulemap" \
-    -Xcc "-I$PWD/Packages/NetworkToolbox/Sources/CNetworkToolbox/include" -filelist "$scratch/files"
+    -Xcc "-I$PWD/Packages/NetworkToolbox/Sources/CNetworkToolbox/include" "@$scratch/files"
