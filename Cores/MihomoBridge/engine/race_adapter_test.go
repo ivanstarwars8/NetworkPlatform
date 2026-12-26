@@ -1,6 +1,9 @@
 package engine
 
-import "fmt"
+import (
+	"fmt"
+	"strings"
+)
 
 func probeTestConfig(port int) string {
 	return fmt.Sprintf(`mode: rule
@@ -12,4 +15,14 @@ proxy-groups:
 rules:
   - MATCH,REJECT
 `, port)
+}
+
+func probeBenchConfig(ports []int) string {
+	var leaves, tags []string
+	for i, port := range ports {
+		tag := fmt.Sprintf("leaf-%d", i)
+		tags = append(tags, tag)
+		leaves = append(leaves, fmt.Sprintf("  - {name: %s, type: http, server: 127.0.0.1, port: %d}", tag, port))
+	}
+	return fmt.Sprintf("mode: rule\nproxies:\n%s\nproxy-groups:\n  - {name: probe-group, type: select, proxies: [%s]}\nrules:\n  - MATCH,REJECT\n", strings.Join(leaves, "\n"), strings.Join(tags, ","))
 }

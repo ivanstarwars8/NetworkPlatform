@@ -43,6 +43,13 @@ jobs:
         run: go vet ./...
       - name: test
         run: go test -count=1 -timeout 20m ./...
+      - name: Synthetic Smart Connect (loopback only)
+        env:
+          SMART_BENCH: "1"
+        run: |
+          set -eo pipefail
+          go test -count=1 -timeout 20s -v -run '^TestSmartBench$' ./engine | tee "$RUNNER_TEMP/smart-bench.log"
+          grep 'SMART_BENCH ' "$RUNNER_TEMP/smart-bench.log" >> "$GITHUB_STEP_SUMMARY"
       - name: Stock xray from the pinned core (server side of the integration tests)
         run: go build -mod=readonly -trimpath -o "$RUNNER_TEMP/xray" github.com/xtls/xray-core/main && "$RUNNER_TEMP/xray" version | head -1
       # Under -race the pinned Xray-core reports a data race of its own inside Vision (proxy/proxy.go 255/384,

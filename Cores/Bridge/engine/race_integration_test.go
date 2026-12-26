@@ -31,38 +31,9 @@ func TestProbeThroughRunningLeaf(t *testing.T) {
 		_, _ = w.Write(make([]byte, probeSize))
 	})
 	destination := server.Listener.Addr().String()
-	proxy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != "CONNECT" || r.Host != destination {
-			w.WriteHeader(403)
-			return
-		}
-		remote, err := net.DialTimeout("tcp", destination, time.Second)
-		if err != nil {
-			w.WriteHeader(502)
-			return
-		}
-		defer remote.Close()
-		local, rw, err := w.(http.Hijacker).Hijack()
-		if err != nil {
-			return
-		}
-		defer local.Close()
-		count.Add(1)
-		_ = remote.SetDeadline(time.Now().Add(5 * time.Second))
-		_ = local.SetDeadline(time.Now().Add(5 * time.Second))
-		if _, err = io.WriteString(local, "HTTP/1.1 200 Connection established\r\n\r\n"); err != nil {
-			return
-		}
-		go func() {
-			_, _ = io.Copy(remote, rw.Reader)
-			_ = remote.Close()
-		}()
-		_, _ = io.Copy(local, remote)
-	}))
-	t.Cleanup(proxy.Close)
-
+	originPort := probeProxyPort(t, destination, destination, &count)
 	e := New()
-	mustStart(t, e, probeTestConfig(proxy.Listener.Addr().(*net.TCPAddr).Port), Options{})
+	mustStart(t, e, probeTestConfig(originPort), Options{})
 	req := raceRequest{Group: "probe-group", URL: server.URL, Members: []raceMember{{Tag: "leaf"}}}
 	data, _ := json.Marshal(req)
 	result, err := e.raceWithRoots(data, roots)
@@ -111,4 +82,40 @@ func TestProbeThroughRunningLeaf(t *testing.T) {
 	case <-ctx.Done():
 		t.Fatal("stop did not cancel outstanding race")
 	}
+}
+
+// Only accept the configured CONNECT authority, forwarding to a fixed loopback test backend.
+func probeProxyPort(t *testing.T, destination, backend string, count *atomic.Int32) int {
+	t.Helper()
+	proxy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != "CONNECT" || r.Host != destination {
+			w.WriteHeader(403)
+			return
+		}
+		remote, err := net.DialTimeout("tcp", backend, time.Second)
+		if err != nil {
+			w.WriteHeader(502)
+			return
+		}
+		defer remote.Close()
+		local, rw, err := w.(http.Hijacker).Hijack()
+		if err != nil {
+			return
+		}
+		defer local.Close()
+		count.Add(1)
+		_ = remote.SetDeadline(time.Now().Add(5 * time.Second))
+		_ = local.SetDeadline(time.Now().Add(5 * time.Second))
+		if _, err = io.WriteString(local, "HTTP/1.1 200 Connection established\r\n\r\n"); err != nil {
+			return
+		}
+		go func() {
+			_, _ = io.Copy(remote, rw.Reader)
+			_ = remote.Close()
+		}()
+		_, _ = io.Copy(local, remote)
+	}))
+	t.Cleanup(proxy.Close)
+
+	return proxy.Listener.Addr().(*net.TCPAddr).Port
 }

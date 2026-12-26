@@ -10,6 +10,7 @@ on:
     paths: &paths
       - Cores/MihomoBridge/**
       - Cores/Bridge/cabi/main.go
+      - Cores/Bridge/engine/race*.go
       - Cores/Bridge/go.mod
       - Cores/BuildScripts/mihomo-*.sh
       - Tests/Fixtures/**/*.mihomo.yaml
@@ -66,6 +67,13 @@ jobs:
         env:
           NP_STOCK_XRAY: ${{ runner.temp }}/xray
         run: go test -count=1 -timeout 20m ./...
+      - name: Synthetic Smart Connect (loopback only)
+        env:
+          SMART_BENCH: "1"
+        run: |
+          set -eo pipefail
+          go test -count=1 -timeout 20s -v -run '^TestSmartBench$' ./engine | tee "$RUNNER_TEMP/smart-bench.log"
+          grep 'SMART_BENCH ' "$RUNNER_TEMP/smart-bench.log" >> "$GITHUB_STEP_SUMMARY"
       # Under -race the pinned Mihomo core reports data races of its own: in its Vision code
       # (transport/vless/vision) during TestProtocolsOverLoopback/VLESS+REALITY+Vision, and log.SetLevel
       # against log.print during TestStartStopCycles and TestObserveAndSelect (a health check of a proxy group
