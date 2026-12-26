@@ -55,7 +55,7 @@ fail=0
 echo "--- 1. $framework.xcframework/Info.plist"
 plutil -convert json -o "$out/xcframework-info.json" "$xcf/Info.plist"
 python3 -I - "$out/xcframework-info.json" "$lib" <<'PY' || fail=1
-import json, sys
+import json, os, sys
 info = json.load(open(sys.argv[1]))
 lib = sys.argv[2]
 want = {
@@ -67,6 +67,8 @@ want = {
     ("xros", None): {"arm64"},
     ("xros", "simulator"): {"arm64"},
 }
+if os.environ.get("NP_IOS_DEVICE_ONLY") == "1":
+    want = {("ios", None): {"arm64"}}
 seen = {}
 for entry in info["AvailableLibraries"]:
     key = (entry["SupportedPlatform"], entry.get("SupportedPlatformVariant"))

@@ -187,7 +187,7 @@ jobs:
           { echo "NP_APP_PROFILE=$(prof "$APP_BUNDLE_ID")"; echo "NP_XRAY_EXT_PROFILE=$(prof "$XRAY_EXT_BUNDLE_ID")";
             echo "NP_WIDGET_PROFILE=$(prof "$WIDGET_BUNDLE_ID")"; echo "NP_MIHOMO_EXT_PROFILE=$(prof "$MIHOMO_EXT_BUNDLE_ID")"; } >> "$GITHUB_ENV"
 
-      # Same cache keys as apple.yml, so bridges built there are reused.
+      # TestFlight needs only the physical iPhone/iPad slice. Full Apple matrix caches are separate.
       - name: Cache keys of the bridge sources
         id: key
         run: |
@@ -195,16 +195,16 @@ jobs:
           echo "mihomo=${{ hashFiles('Cores/MihomoBridge/**', 'Cores/BuildScripts/bridge-apple-xcframework.sh', 'Cores/BuildScripts/mihomo-apple-patch.sh') }}" >> "$GITHUB_OUTPUT"
       - name: Restore the Xray xcframework
         id: cache
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: Cores/Bridge/build/apple
-          key: npxraybridge-${{ steps.key.outputs.xray }}
+          key: scope-ios-device-xray-${{ steps.key.outputs.xray }}
       - name: Restore the Mihomo xcframework
         id: cache_mihomo
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: Cores/MihomoBridge/build/apple
-          key: npmihomobridge-${{ steps.key.outputs.mihomo }}
+          key: scope-ios-device-mihomo-${{ steps.key.outputs.mihomo }}
       - uses: actions/setup-go@v5
         if: steps.cache.outputs.cache-hit != 'true'
         with:
@@ -214,7 +214,7 @@ jobs:
         if: steps.cache.outputs.cache-hit != 'true'
         env:
           NP_BRIDGE_ENGINE: xray
-        run: Cores/BuildScripts/bridge-apple-xcframework.sh
+        run: NP_REQUIRED_SLICES=ios-arm64 Cores/BuildScripts/bridge-apple-xcframework.sh ios-arm64
       - uses: actions/setup-go@v5
         if: steps.v.outputs.flavour == 'Dual' && steps.cache_mihomo.outputs.cache-hit != 'true'
         with:
@@ -224,11 +224,26 @@ jobs:
         if: steps.v.outputs.flavour == 'Dual' && steps.cache_mihomo.outputs.cache-hit != 'true'
         env:
           NP_BRIDGE_ENGINE: mihomo
-        run: Cores/BuildScripts/bridge-apple-xcframework.sh
+        run: NP_REQUIRED_SLICES=ios-arm64 Cores/BuildScripts/bridge-apple-xcframework.sh ios-arm64
       - name: Verify both bridges
+        env:
+          NP_IOS_DEVICE_ONLY: "1"
         run: |
           NP_BRIDGE_ENGINE=xray Cores/BuildScripts/bridge-apple-verify.sh
           [ "${{ steps.v.outputs.flavour }}" != Dual ] || NP_BRIDGE_ENGINE=mihomo Cores/BuildScripts/bridge-apple-verify.sh
+
+      - name: Cache verified iOS libraries before archiving
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: Cores/Bridge/build/apple
+          key: scope-ios-device-xray-${{ steps.key.outputs.xray }}
+      - name: Cache verified Mihomo library before archiving
+        if: steps.v.outputs.flavour == 'Dual' && steps.cache_mihomo.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: Cores/MihomoBridge/build/apple
+          key: scope-ios-device-mihomo-${{ steps.key.outputs.mihomo }}
 
       # App Store Connect accepts iOS uploads only from the current major SDK (iOS 26 SDK / Xcode 26 since 2026);
       # pick the newest Xcode 26+ on the image.
