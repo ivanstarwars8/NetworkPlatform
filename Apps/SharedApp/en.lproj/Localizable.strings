@@ -37,6 +37,7 @@
 "Активных" = "Active";
 "Акцент" = "Accent";
 "Анализатор" = "Analyzer";
+"Архив отправлен. Введите ключ на втором устройстве." = "Archive sent. Enter the key on the other device.";
 "База данных GeoLite2" = "GeoLite2 database";
 "Байты с запуска движка по тегам выходов конфигурации." = "Bytes since engine startup, grouped by outbound tag.";
 "Без ключа файл не открыть. Храните его отдельно от файла. Каждое новое сохранение использует новый ключ." = "You need this key to open the file. Store it separately. Each new save uses a new key.";
@@ -55,6 +56,7 @@
 "В файле есть правила, DNS и ссылки модулей. Ссылки могут содержать ключи доступа. Передавайте файл только доверенным получателям." = "This file includes rules, DNS settings and module URLs. URLs may contain access keys. Only share it with trusted recipients.";
 "В экспорт войдут все профили, адреса подписок и ключи серверов. Файл откроется в GO BULL Scope с ключом восстановления." = "The export includes all profiles, subscription URLs and server keys. Use the recovery key to open the file in GO BULL Scope.";
 "Ваши правки" = "Your edits";
+"Введите ключ с экрана отправителя." = "Enter the key shown on the sending device.";
 "Ввести ссылку или текст" = "Enter a link or text";
 "Вернуть исходные настройки?" = "Restore initial settings?";
 "Версия" = "Version";
@@ -143,6 +145,7 @@
 "Ещё не обновлялась" = "Never updated";
 "Журналы" = "Logs";
 "Завершить" = "Quit";
+"Завершить сеанс" = "End session";
 "Загружаю подписку…" = "Loading subscription…";
 "Загружаю…" = "Loading…";
 "Загружен" = "Loaded";
@@ -172,6 +175,7 @@
 "Импорт из Файлов" = "Import from Files";
 "Импорт серверов…" = "Import servers…";
 "Импортировать" = "Import";
+"Импортировать на устройство" = "Import to device";
 "Импортировать профиль?" = "Import profile?";
 "Импортировать содержимое?" = "Import contents?";
 "Импортируйте свою базу GeoLite2 Country или City в формате MMDB до 128 МБ. Для обновления выберите новый файл. База используется для локальной проверки страны IP-адреса." = "Import your GeoLite2 Country or City MMDB file up to 128 MB. Select a newer file to update the database. IP country lookups run locally.";
@@ -198,6 +202,7 @@
 "Камера недоступна" = "Camera unavailable";
 "Кем выдан" = "Issuer";
 "Ключ" = "Key";
+"Ключ архива" = "Archive key";
 "Ключ восстановления" = "Recovery key";
 "Ключ сохранён отдельно" = "I saved my key separately";
 "Когда подключаться самому, доверенные сети Wi-Fi, весь трафик через туннель." = "Auto-connect, trusted Wi-Fi networks and full tunneling.";
@@ -206,6 +211,7 @@
 "Кому" = "Subject";
 "Кому выдан, кем, до какого числа и доверяет ли система." = "Check subject, issuer, expiration date and system trust.";
 "Конфигурация" = "Configuration";
+"Конфигурация получена." = "Configuration received.";
 "Координаты не собираются. Уведомления нужны для напоминаний. Переключатель буфера управляет кнопками копирования и вставки в приложении. Системные ограничения iOS сохраняются." = "Coordinates are never collected. Notifications are used for reminders. The clipboard switch controls in-app copy and paste buttons. iOS restrictions still apply.";
 "Копия активного" = "Duplicate active file";
 "Куда" = "Destination";
@@ -228,13 +234,15 @@
 "Название профиля" = "Profile name";
 "Название сервера" = "Server name";
 "Напоминание о туннеле" = "Tunnel reminder";
-"Напоминание приходит через час после подключения, если разрешены уведомления. Повтор позволяет вернуться к рабочему профилю или сменить движок. Исключённые адреса идут вне туннеля Xray." = "If notifications are allowed, a reminder appears one hour after connecting. Retry can restore a working profile or switch engines. Excluded addresses bypass the Xray tunnel.";
+"Напоминание приходит через час после подключения, если разрешены уведомления. Повтор позволяет вернуться к рабочему профилю или сменить движок. Исключённые адреса идут вне туннеля." = "If notifications are allowed, a reminder appears one hour after connecting. Retry can restore a working profile or switch engines. Excluded addresses bypass the tunnel.";
 "Настройки" = "Settings";
 "Не загрузился — используется системный шрифт." = "Unable to load. Using system font.";
 "Не запрашивалось" = "Not requested";
 "Не удалось записать файл." = "Unable to save file.";
 "Не удалось запросить разрешение. Проверьте настройки iOS." = "Unable to request access. Check iOS settings.";
+"Не удалось открыть сеанс. Проверьте Wi-Fi и доступ к локальной сети." = "Unable to start a session. Check Wi-Fi and local network access.";
 "Не удалось открыть файл." = "Unable to open file.";
+"Не удалось подготовить зашифрованный файл." = "Unable to prepare the encrypted file.";
 "Не удалось подготовить копию конфигурации." = "Unable to prepare a configuration copy.";
 "Не удалось удалить локальную базу." = "Unable to delete local database.";
 "Не удалось удалить профили." = "Unable to delete profiles.";
@@ -285,6 +293,7 @@
 "Отключено" = "Disconnected";
 "Отключено." = "Disconnected.";
 "Отключить" = "Disconnect";
+"Откройте GO BULL Scope на втором устройстве в той же сети. В течение трёх минут выберите сеанс и введите ключ. Ключ даёт доступ к содержимому архива, включая секреты серверов. При импорте отключите туннель." = "Open GO BULL Scope on the second device on the same network. Select the session and enter the key within three minutes. The key unlocks all archive contents, including server credentials. Disconnect the tunnel before importing.";
 "Открывать при входе в систему" = "Open at login";
 "Открыт, закрыт или молчит порт на узле." = "Check if a port is open, closed or unresponsive.";
 "Открыть настройки" = "Open Settings";
@@ -304,7 +313,11 @@
 "Очистить историю анализатора?" = "Clear analyzer history?";
 "Очистить этот журнал?" = "Clear this log?";
 "Параметры транспорта и маршрутов применятся при следующем подключении из приложения." = "Transport and routing changes take effect the next time you connect from the app.";
+"Передать конфигурацию" = "Send configuration";
+"Передать профили и настройки" = "Send profiles and settings";
 "Передача между устройствами в одной сети Wi-Fi." = "Transfer data between devices on the same Wi-Fi network.";
+"Передача по Wi-Fi" = "Wi-Fi transfer";
+"Передача прервана." = "Transfer interrupted.";
 "Перезаписать существующий" = "Overwrite existing";
 "Переименовано" = "Renamed";
 "Переименовать" = "Rename";
@@ -339,7 +352,9 @@
 "Подписки" = "Subscriptions";
 "Подпись" = "Signature";
 "Подходят списки по одному домену или адресу в строке, а также строки DOMAIN-SUFFIX, DOMAIN, IP-CIDR и payload-списки. Регулярные выражения и ключевые слова пропускаются." = "Accepts one domain or address per line, DOMAIN-SUFFIX, DOMAIN, IP-CIDR and payload lists. Regular expressions and keywords are skipped.";
+"Поиск устройств в локальной сети…" = "Searching for nearby devices…";
 "Показать ключ" = "Show key";
+"Получение архива…" = "Receiving archive…";
 "Получение файла…" = "Getting file…";
 "Получено" = "Received";
 "Получить сертификат" = "Get certificate";
@@ -359,8 +374,8 @@
 "Правки сохраняются в выбранном файле и применяются при следующем подключении." = "Changes are saved to the selected file and take effect on the next connection.";
 "Предел памяти Go" = "Go memory limit";
 "При импорте текста обновлять профиль с тем же набором протоколов, адресов и портов или с тем же URL подписки. При совпадении имён добавлять номер." = "On text import, update the profile with matching protocols, addresses and ports or a matching subscription URL. Add a number to duplicate names.";
-"При первом подключении система попросит разрешить VPN." = "The system will request permission when you first connect.";
 "Приложение" = "App";
+"Принять по Wi-Fi" = "Receive over Wi-Fi";
 "Проверено раньше" = "Checked earlier";
 "Проверить" = "Test";
 "Проверить задержку серверов" = "Test server latency";
@@ -372,8 +387,10 @@
 "Проверки" = "Tests";
 "Проверки сети" = "Network tests";
 "Проверьте доступ к ключам и размер копии. Максимум 32 МБ." = "Check key access and backup size. The limit is 32 MB.";
+"Проверьте доступ к локальной сети." = "Check local network access.";
 "Проверьте доступ к файлу и свободное место." = "Check file access and available storage.";
 "Проверьте доступ к файлу и формат базы MMDB Country или City." = "Check file access and MMDB Country or City format.";
+"Проверьте ключ и формат архива." = "Check the key and archive format.";
 "Проверьте ограничения камеры на устройстве." = "Check the camera restrictions on your device.";
 "Проверьте ссылку HTTPS." = "Check the HTTPS link.";
 "Проверьте файл, ключ и свободное место." = "Check the file, key and available storage.";
@@ -415,6 +432,7 @@
 "Рукопожатие, с — %lld" = "Handshake (s) — %lld";
 "Русский" = "Russian";
 "Самый быстрый из отвечающих серверов" = "Fastest available server";
+"Сбой передачи или превышен лимит размера." = "Transfer failed or the archive exceeds the size limit.";
 "Сборок мусора" = "GC cycles";
 "Сбросит правила, модули и DNS в default.conf и сделает его активным. Остальные файлы и серверы сохранятся." = "This resets rules, modules and DNS in default.conf and makes it active. Other files and servers will be kept.";
 "Сбросить" = "Reset";
@@ -428,6 +446,7 @@
 "Свои правила и списки проверяются раньше основы. Локальные сети и адреса серверов профиля всегда идут напрямую." = "Custom rules and lists take priority over the preset. Local networks and profile server addresses always connect directly.";
 "Своих правил нет. Например: домен банка — напрямую, рекламная сеть — блокировать." = "No custom rules yet. You can connect directly to your bank or block an advertising domain.";
 "Свой адрес" = "Custom address";
+"Сеанс завершён по таймеру." = "Session timed out.";
 "Сейчас через" = "In use";
 "Сервер" = "Server";
 "Сервер DNS" = "DNS server";
@@ -494,6 +513,7 @@
 "Ссылка на сервер (vless://, trojan://, ss:// и другие), адрес подписки https:// или текст подписки целиком. Подписка загружается без cookies и кэша и потом обновляется сама — раз в сутки, это можно изменить в настройках подписки." = "Enter a server link (vless://, trojan://, ss:// and others), an https:// subscription URL or the full subscription text. Downloads use no cookies or cache. Subscriptions update daily by default. Change the interval in subscription settings.";
 "Ссылки и подписки" = "Links and subscriptions";
 "Стандартные" = "Default";
+"Стандартные параметры" = "Default settings";
 "Статистика" = "Statistics";
 "Стеки горутин" = "Goroutine stacks";
 "Сторонние клавиатуры" = "Third-party keyboards";
@@ -504,6 +524,7 @@
 "Тип" = "Type";
 "Только это имя, без поддоменов. Русские домены можно писать как есть." = "Only the exact name, excluding subdomains. Cyrillic domains are supported.";
 "Точка отмечает стандартный файл, галочка — активный. Нажмите на имя для выбора. Проверяйте источники модулей перед их загрузкой." = "The dot marks the default file. The checkmark marks the active file. Tap a name to select it. Check module sources before downloading.";
+"Транспорт" = "Transport";
 "Трафик" = "Traffic";
 "Трафик и соединения" = "Traffic and connections";
 "Трафик к этим сетям пойдёт вне туннеля. Диапазон IPv4 также используют операторы связи. Это исключение маршрутов не запускает клиент Tailscale и не создаёт соединение с сетью." = "Traffic to these networks will bypass the tunnel. Carriers also use this IPv4 range. Excluding routes does not launch Tailscale or connect to a tailnet.";
@@ -544,7 +565,6 @@
 "Через системный резолвер (getaddrinfo): так имя разрешают приложения. Время жизни записей система не сообщает." = "Uses the system resolver (getaddrinfo), like other apps. The system does not report record TTLs.";
 "Через сутки" = "After 1 day";
 "Через час" = "After 1 hour";
-"Что идёт через VPN, что напрямую, что блокируется." = "Choose what goes through the tunnel, connects directly or gets blocked.";
 "Что открыть" = "Open";
 "Что спросить" = "Query";
 "Что сравнивать" = "Match";

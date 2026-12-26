@@ -89,7 +89,7 @@ public enum ConnectionPhase: Equatable, Sendable, CaseIterable {
     /// A line under the state word that explains what happens next, when there is something to say.
     public var hint: String? {
         switch self {
-        case .notConfigured: return "При первом подключении система попросит разрешить VPN."
+        case .notConfigured: return "При первом подключении система попросит разрешить создание туннеля."
         case .reasserting: return "Сеть сменилась, туннель поднимается заново."
         case .disconnected, .connecting, .connected, .disconnecting: return nil
         }

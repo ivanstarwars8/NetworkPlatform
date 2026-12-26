@@ -19,6 +19,10 @@ name: TestFlight
 on:
   workflow_dispatch:
     inputs:
+      rename_draft_only:
+        description: Rename the existing editable app draft to GO BULL Scope, without building
+        type: boolean
+        default: false
       marketing_version:
         description: CFBundleShortVersionString of this upload
         required: true
@@ -39,7 +43,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: testflight
+  group: ${{ inputs.rename_draft_only && 'scope-name' || 'testflight' }}
   cancel-in-progress: true
 
 env:
@@ -55,9 +59,26 @@ env:
   BUILD_NUMBER_BASE: "404"
 
 jobs:
+  name-draft:
+    if: github.repository == 'ivanstarwars8/NetworkPlatform' && github.actor == github.repository_owner && inputs.rename_draft_only
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rename only the draft with the original name
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_KEY_BASE64: ${{ secrets.ASC_KEY_BASE64 }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          umask 077
+          export ASC_KEY_PATH="$(mktemp)"
+          trap 'rm -f "$ASC_KEY_PATH"' EXIT
+          printf '%s' "$ASC_KEY_BASE64" | base64 --decode > "$ASC_KEY_PATH"
+          python3 -I Tools/scope-name.py --apply
   testflight:
     name: Scope iOS -> internal TestFlight
-    if: github.repository == 'ivanstarwars8/NetworkPlatform' && github.actor == github.repository_owner && (github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/testflight-'))
+    if: github.repository == 'ivanstarwars8/NetworkPlatform' && github.actor == github.repository_owner && inputs.rename_draft_only != true && (github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/testflight-'))
     runs-on: macos-latest
     timeout-minutes: 120
     steps:

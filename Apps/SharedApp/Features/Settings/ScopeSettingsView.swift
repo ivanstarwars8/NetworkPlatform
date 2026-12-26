@@ -12,13 +12,13 @@ extension TunnelStartCompiler {
     mutating func applyScopePreferences(_ defaults: UserDefaults = .standard) {
         let mtu = defaults.integer(forKey: "scope.mtu")
         if (1280...1500).contains(mtu) { addressing.mtu = mtu }
-        var values = XrayTunnelOverrides()
+        var values = TunnelTransportOverrides()
         values.handshake = defaults.object(forKey: "scope.handshake") as? Int ?? values.handshake
         values.idle = defaults.object(forKey: "scope.idle") as? Int ?? values.idle
         values.udp = .init(rawValue: defaults.string(forKey: "scope.udp") ?? "") ?? .allow
         values.excludeZero = defaults.bool(forKey: "scope.excludeZero")
         values.excludeTailnet = defaults.bool(forKey: "scope.excludeTailnet")
-        xrayOverrides = values
+        transportOverrides = values
     }
 }
 
@@ -63,9 +63,9 @@ struct ScopeSettingsView: View {
                 link("Прокси", "square.stack.3d.up") { ProfilesScreen() }
                 if library.availableEngines.contains(.xray) {
                     link("TCP", "arrow.left.arrow.right") { ScopeTCPView() }
-                    link("UDP", "arrow.up.arrow.down") { ScopeUDPView() }
-                    link("Tailscale", "circle.grid.3x3") { ScopeTailnetView() }
                 }
+                link("UDP", "arrow.up.arrow.down") { ScopeUDPView() }
+                link("Tailscale", "circle.grid.3x3") { ScopeTailnetView() }
             } header: {
                 Text("Туннель")
             } footer: {
@@ -84,14 +84,12 @@ struct ScopeSettingsView: View {
                 Toggle("Повтор при сбое запуска", isOn: $retry)
                 Toggle("Автоповорот", isOn: $rotation)
                 Toggle("Сторонние клавиатуры", isOn: $keyboard)
-                if library.availableEngines.contains(.xray) {
-                    Toggle("Исключить 0.0.0.0/31", isOn: $excludeZero)
-                }
+                Toggle("Исключить 0.0.0.0/31", isOn: $excludeZero)
                 Toggle("Тактильная обратная связь", isOn: $haptics)
             } header: {
                 Text("Разное")
             } footer: {
-                Text("Напоминание приходит через час после подключения, если разрешены уведомления. Повтор позволяет вернуться к рабочему профилю или сменить движок. Исключённые адреса идут вне туннеля Xray.")
+                Text("Напоминание приходит через час после подключения, если разрешены уведомления. Повтор позволяет вернуться к рабочему профилю или сменить движок. Исключённые адреса идут вне туннеля.")
             }
             Section {
                 Button(role: .destructive) { showReset = true } label: {
@@ -286,7 +284,7 @@ private struct ScopeUDPView: View {
                     Text("Блокировать UDP кроме DNS").tag("block")
                 }.pickerStyle(.inline)
             } header: {
-                Text("Xray")
+                Text("Транспорт")
             } footer: {
                 Text("Ограничение применяется к входящим в туннель пакетам. Разрешение имён и транспорт самого сервера сохраняются.")
             }
@@ -302,7 +300,7 @@ private struct ScopeTailnetView: View {
                 Toggle("Исключить адреса Tailnet", isOn: $excluded)
                 Text(verbatim: "100.64.0.0/10\nfd7a:115c:a1e0::/48").font(.body.monospaced())
             } header: {
-                Text("Xray")
+                Text("Транспорт")
             } footer: {
                 Text("Трафик к этим сетям пойдёт вне туннеля. Диапазон IPv4 также используют операторы связи. Это исключение маршрутов не запускает клиент Tailscale и не создаёт соединение с сетью.")
             }

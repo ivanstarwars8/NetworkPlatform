@@ -172,7 +172,7 @@ enum AppDestination: String, CaseIterable, Identifiable, Sendable {
         case .toolbox: return "Пинг TCP, порт, DNS, HTTPS и сертификат, адреса, утечка DNS."
         case .analyzer: return "График трафика, соединения, выходы, ошибки и смена сети."
         case .engineDiagnostics: return "Движок и почему он выбран, версии, память Go и расширения, горутины, ошибки."
-        case .routingRules: return "Что идёт через VPN, что напрямую, что блокируется."
+        case .routingRules: return "Что идёт через туннель, что напрямую, что блокируется."
         case .dns: return "Серверы DNS, серверы для отдельных доменов, защита от утечек."
         case .automation: return "Когда подключаться самому, доверенные сети Wi-Fi, весь трафик через туннель."
         case .connection, .profiles, .settings: return nil

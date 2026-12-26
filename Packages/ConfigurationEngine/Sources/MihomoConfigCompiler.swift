@@ -38,6 +38,7 @@ public struct MihomoCompileOptions: Codable, Hashable, Sendable {
     /// `false` (default, leak protection): every resolver query goes through the selected route
     /// (`#<route>` on each server). `true`: queries follow the rules (`respect-rules`).
     public var dnsFollowsRules: Bool
+    public var tunnelOverrides: TunnelTransportOverrides?
 
     public init(
         logLevel: String = "warning",
@@ -64,7 +65,7 @@ public struct MihomoCompileOptions: Codable, Hashable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case logLevel, localSOCKSPort, dnsServers, fakeIP, memoryProfile, tunnel, routing, dnsDomainServers, dnsIPv6, dnsFollowsRules
+        case logLevel, localSOCKSPort, dnsServers, fakeIP, memoryProfile, tunnel, routing, dnsDomainServers, dnsIPv6, dnsFollowsRules, tunnelOverrides
     }
 
     public init(from decoder: Decoder) throws {
@@ -79,6 +80,7 @@ public struct MihomoCompileOptions: Codable, Hashable, Sendable {
         // absent in options encoded before the fields existed
         dnsDomainServers = try container.decodeIfPresent([DNSDomainServer].self, forKey: .dnsDomainServers) ?? []
         dnsIPv6 = try container.decodeIfPresent(Bool.self, forKey: .dnsIPv6) ?? true
+        tunnelOverrides = try container.decodeIfPresent(TunnelTransportOverrides.self, forKey: .tunnelOverrides)
         dnsFollowsRules = try container.decodeIfPresent(Bool.self, forKey: .dnsFollowsRules) ?? false
     }
 
@@ -286,6 +288,11 @@ public struct MihomoConfigCompiler: Sendable {
         var chainProxies: [YAMLNode] = []
         var rules: [String] = []
         if let plan = tunnelPlan {
+            switch options.tunnelOverrides?.udp ?? .allow {
+            case .allow: break
+            case .block443: rules.append("AND,((NETWORK,udp),(DST-PORT,443)),REJECT")
+            case .block: rules.append("AND,((NETWORK,udp),(NOT,((DST-PORT,53)))),REJECT")
+            }
             for route in plan.excludedRoutes {
                 rules.append("\(route.isIPv6 ? "IP-CIDR6" : "IP-CIDR"),\(route.cidr),\(MihomoConfigCompiler.directTarget),no-resolve")
             }
@@ -366,7 +373,8 @@ public struct MihomoConfigCompiler: Sendable {
             )
         }
         let remote = servers.first?.address ?? addressing.ipv4Address
-        return XrayTunnelPlan(addressing: addressing, excludedRoutes: servers + TunnelAddressing.localRoutes, remoteAddress: remote)
+        let excluded = servers + TunnelAddressing.localRoutes + (options.tunnelOverrides?.exclusions ?? [])
+        return XrayTunnelPlan(addressing: addressing, excludedRoutes: excluded, remoteAddress: remote)
     }
 
     // MARK: - DNS

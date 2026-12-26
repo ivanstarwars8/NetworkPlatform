@@ -116,6 +116,27 @@ final class MihomoConfigCompilerTests: XCTestCase {
 
     // MARK: - Tunnel and DNS
 
+    func testTransportControlsWhenSwitchingEngines() throws {
+        let node = try importer.importLink(realityLink).outbound
+        for udp in [TunnelTransportOverrides.UDP.block443, .block] {
+            var options = MihomoCompileOptions.packetTunnel()
+            var controls = TunnelTransportOverrides()
+            controls.excludeZero = true
+            controls.excludeTailnet = true
+            controls.udp = udp
+            options.tunnelOverrides = controls
+            let compilation = MihomoConfigCompiler(options: options).compile(profile([node]))
+            let list = rules(compilation.document)
+            let plan = try XCTUnwrap(compilation.tunnel)
+            XCTAssertTrue(plan.excludedRoutes.contains { $0.cidr == "100.64.0.0/10" })
+            XCTAssertTrue(list.contains("IP-CIDR6,fd7a:115c:a1e0::/48,DIRECT,no-resolve"))
+            XCTAssertTrue(list.contains("IP-CIDR,0.0.0.0/31,DIRECT,no-resolve"))
+            XCTAssertEqual(list.first, udp == .block443 ? "AND,((NETWORK,udp),(DST-PORT,443)),REJECT"
+                           : "AND,((NETWORK,udp),(NOT,((DST-PORT,53)))),REJECT")
+            XCTAssertEqual(list.last, "MATCH,proxy-0000")
+        }
+    }
+
     func testTunnelAndDNSShape() throws {
         let node = try importer.importLink(realityLink).outbound
         let compilation = MihomoConfigCompiler(options: .packetTunnel(dnsServers: ["9.9.9.9", "https://dns.example/dns-query"])).compile(profile([node]))

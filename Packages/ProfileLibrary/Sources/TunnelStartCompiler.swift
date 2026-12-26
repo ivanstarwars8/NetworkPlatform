@@ -69,7 +69,7 @@ public struct TunnelStartCompiler: Sendable {
     public var dnsServers: [String]
     /// The user's routing and DNS settings. `nil`: everything through the selected route, `dnsServers`.
     public var policy: RoutingPolicyCompiler?
-    public var xrayOverrides: XrayTunnelOverrides?
+    public var transportOverrides: TunnelTransportOverrides?
 
     public init(addressing: TunnelAddressing = .standard, dnsServers: [String] = [], policy: RoutingPolicyCompiler? = nil) {
         self.addressing = addressing
@@ -119,7 +119,7 @@ public struct TunnelStartCompiler: Sendable {
         let plan: XrayTunnelPlan?
         switch engine {
         case .xray:
-            xrayOptions.tunnelOverrides = xrayOverrides
+            xrayOptions.tunnelOverrides = transportOverrides
             let compilation = XrayConfigCompiler(
                 options: xrayOptions,
                 resolveSecret: resolveSecret
@@ -129,6 +129,7 @@ public struct TunnelStartCompiler: Sendable {
             report = compilation.report
             plan = compilation.tunnel
         case .mihomo:
+            mihomoOptions.tunnelOverrides = transportOverrides
             let compilation = MihomoConfigCompiler(
                 options: mihomoOptions,
                 resolveSecret: resolveSecret

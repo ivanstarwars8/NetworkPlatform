@@ -20,7 +20,9 @@
 	<string>$(AppIdentifierPrefix)$(NP_BUNDLE_ID_PREFIX).scope-preferences</string>
 	<key>ScopeHandoffGroup</key>
 	<string>$(AppIdentifierPrefix)$(NP_BUNDLE_ID_PREFIX).scope-handoff</string>
-	<key>NSCameraUsageDescription</key>
+	<key>NSLocationWhenInUseUsageDescription</key>
+    <string>Проверка состояния разрешения для сетевых настроек. Координаты не собираются.</string>
+    <key>NSCameraUsageDescription</key>
 	<string>Сканирование QR-кода для импорта конфигурации и серверов.</string>
 	<key>NSBonjourServices</key>
 	<array>

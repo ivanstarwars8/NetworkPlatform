@@ -127,7 +127,7 @@ final class TunnelController: ObservableObject {
                 scheduleSync()
             }
         } catch {
-            lastError = "Не удалось прочитать настройки VPN: \(error.localizedDescription). Перезапустите приложение."
+            lastError = "Не удалось прочитать настройки туннеля: \(error.localizedDescription). Перезапустите приложение."
         }
     }
 
@@ -249,11 +249,13 @@ final class TunnelController: ObservableObject {
             lastError = "В этой сборке нет расширения для движка \(coreID)."
             return false
         }
-        if proto.providerBundleIdentifier == provider { return true }
+        if proto.providerBundleIdentifier == provider && manager.localizedDescription == "GO BULL Scope" { return true }
         guard status == .disconnected || status == .invalid else {
             lastError = "Отключитесь, чтобы перейти на движок \(coreID)."
             return false
         }
+        manager.localizedDescription = "GO BULL Scope"
+        proto.serverAddress = "GO BULL Scope"
         proto.providerBundleIdentifier = provider
         manager.protocolConfiguration = proto
         do {

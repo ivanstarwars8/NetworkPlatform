@@ -31,6 +31,7 @@ struct SettingsScreen: View {
                 }
             }
 
+            #if !os(iOS)
             Section {
                 ForEach(ExperienceLevel.selectable, id: \.self) { candidate in
                     Button {
@@ -48,6 +49,7 @@ struct SettingsScreen: View {
                     .foregroundStyle(Color.bykSecondaryInk)
             }
 
+            #endif
             Section {
                 ValueRow("Версия", value: SettingsScreen.versionText)
                 ValueRow("Движки в сборке", value: library.availableEngines.map(SettingsScreen.engineName).joined(separator: ", "))

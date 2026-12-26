@@ -108,7 +108,7 @@ struct DNSScreen: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Защита от утечек").font(.bykBody)
                         Text(dns.leakProtection
-                            ? "Все запросы DNS идут через VPN, даже к сайтам, которые открываются напрямую."
+                            ? "Все запросы DNS идут через туннель, даже к сайтам, которые открываются напрямую."
                             : "Запросы DNS идут по правилам: к серверу, который открывается напрямую, — напрямую. Провайдер может видеть, какие сайты вы открываете.")
                             .font(.bykFootnote)
                             .foregroundStyle(dns.leakProtection ? Color.bykSecondaryInk : Color.bykAlert)

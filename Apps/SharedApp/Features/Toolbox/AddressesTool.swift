@@ -169,7 +169,7 @@ struct PathSummary: Sendable {
         if path.usesInterfaceType(.wifi) { kinds.append("Wi-Fi") }
         if path.usesInterfaceType(.cellular) { kinds.append("сотовая") }
         if path.usesInterfaceType(.wiredEthernet) { kinds.append("кабель") }
-        if path.usesInterfaceType(.other) { kinds.append("другая (возможно, VPN)") }
+        if path.usesInterfaceType(.other) { kinds.append("другая (возможно, туннель)") }
         if kinds.isEmpty { kinds.append("есть") }
         var text = kinds.joined(separator: ", ")
         if path.isExpensive { text += ", платная" }

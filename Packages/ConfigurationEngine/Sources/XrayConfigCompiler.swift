@@ -16,7 +16,7 @@ public enum XrayMemoryProfile: String, Codable, Hashable, Sendable {
 
 /// Optional overrides for the mobile tunnel. Only the tunnel inbound is subject to UDP
 /// restrictions. DNS interception and the resolver's own outbound path remain intact.
-public struct XrayTunnelOverrides: Codable, Hashable, Sendable {
+public struct TunnelTransportOverrides: Codable, Hashable, Sendable {
     public enum UDP: String, Codable, Hashable, Sendable { case allow, block443, block }
     public var handshake = 10
     public var idle = 30
@@ -24,6 +24,18 @@ public struct XrayTunnelOverrides: Codable, Hashable, Sendable {
     public var excludeTailnet = false
     public var excludeZero = false
     public init() {}
+
+    var exclusions: [TunnelRoute] {
+        var excluded: [TunnelRoute] = []
+        if excludeZero {
+            excluded.append(TunnelRoute(address: "0.0.0.0", prefixLength: 31))
+        }
+        if excludeTailnet {
+            excluded.append(TunnelRoute(address: "100.64.0.0", prefixLength: 10))
+            excluded.append(TunnelRoute(address: "fd7a:115c:a1e0::", prefixLength: 48))
+        }
+        return excluded
+    }
 }
 
 /// Inputs of a compilation that are not part of `Profile`.
@@ -51,7 +63,7 @@ public struct XrayCompileOptions: Codable, Hashable, Sendable {
     /// `false` (default, leak protection): the resolver's own queries always go through the selected
     /// route. `true`: they follow the routing rules like any other connection.
     public var dnsFollowsRules: Bool
-    public var tunnelOverrides: XrayTunnelOverrides?
+    public var tunnelOverrides: TunnelTransportOverrides?
 
     public init(
         logLevel: String = "warning",
@@ -101,7 +113,7 @@ public struct XrayCompileOptions: Codable, Hashable, Sendable {
         routing = try container.decodeIfPresent(RoutingTable.self, forKey: .routing)
         dnsDomainServers = try container.decodeIfPresent([DNSDomainServer].self, forKey: .dnsDomainServers) ?? []
         dnsIPv6 = try container.decodeIfPresent(Bool.self, forKey: .dnsIPv6) ?? true
-        tunnelOverrides = try container.decodeIfPresent(XrayTunnelOverrides.self, forKey: .tunnelOverrides)
+        tunnelOverrides = try container.decodeIfPresent(TunnelTransportOverrides.self, forKey: .tunnelOverrides)
         dnsFollowsRules = try container.decodeIfPresent(Bool.self, forKey: .dnsFollowsRules) ?? false
     }
 }
@@ -457,14 +469,7 @@ public struct XrayConfigCompiler: Sendable {
             )
         }
         let remote = servers.first?.address ?? addressing.ipv4Address
-        var excluded = servers + TunnelAddressing.localRoutes
-        if options.tunnelOverrides?.excludeZero == true {
-            excluded.append(TunnelRoute(address: "0.0.0.0", prefixLength: 31))
-        }
-        if options.tunnelOverrides?.excludeTailnet == true {
-            excluded.append(TunnelRoute(address: "100.64.0.0", prefixLength: 10))
-            excluded.append(TunnelRoute(address: "fd7a:115c:a1e0::", prefixLength: 48))
-        }
+        let excluded = servers + TunnelAddressing.localRoutes + (options.tunnelOverrides?.exclusions ?? [])
         return XrayTunnelPlan(addressing: addressing, excludedRoutes: excluded, remoteAddress: remote)
     }
 

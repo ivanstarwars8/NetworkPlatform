@@ -19,9 +19,9 @@ final class XrayTunnelCompilerTests: XCTestCase {
 
     func testTransportControlsPreserveDNSAndMatchSystemExclusions() throws {
         let node = try importer.importLink(link).outbound
-        for udp in [XrayTunnelOverrides.UDP.block443, .block] {
+        for udp in [TunnelTransportOverrides.UDP.block443, .block] {
             var options = XrayCompileOptions.packetTunnel(dnsServers: ["9.9.9.9"])
-            var overrides = XrayTunnelOverrides()
+            var overrides = TunnelTransportOverrides()
             overrides.udp = udp
             overrides.idle = 120
             overrides.handshake = 0
