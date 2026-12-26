@@ -95,7 +95,7 @@ done
 
 name="$(plutil -extract CFBundleDisplayName raw "$app/Info.plist")"
 echo "== app display name: $name"
-[ "$name" = "GO BULL Scope" ] || fail "CFBundleDisplayName is '$name'"
+[ "$name" = "Go Bull Smart Engine" ] || fail "CFBundleDisplayName is '$name'"
 plutil -extract CFBundleIcons.CFBundlePrimaryIcon xml1 -o - "$app/Info.plist" >/dev/null 2>&1 || fail "no CFBundleIcons in the app"
 [ -f "$app/Assets.car" ] || fail "no compiled asset catalog (icon)"
 if plutil -extract ITSAppUsesNonExemptEncryption raw "$app/Info.plist" >/dev/null 2>&1; then

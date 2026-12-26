@@ -1,4 +1,4 @@
-# Signed iOS/iPadOS build of the Dual app (GO BULL Scope, Xray, Mihomo and widget) uploaded to internal TestFlight. Documentation/Apple/TESTFLIGHT.md.
+# Signed iOS/iPadOS build of the Dual app (Go Bull Smart Engine, Xray, Mihomo and widget) uploaded to internal TestFlight. Documentation/Apple/TESTFLIGHT.md.
 # Input flavour=XrayOnly builds the app with the Xray extension only (no Mihomo bundle id, profile or bridge needed).
 #
 # Runs only from the owner's repository on workflow_dispatch or on a pushed tag testflight-*; never on pull requests,
@@ -24,13 +24,13 @@ on:
         type: string
         required: false
       rename_draft_only:
-        description: Rename the existing editable app draft to GO BULL Scope, without building
+        description: Rename the existing editable app draft to Go Bull Smart Engine, without building
         type: boolean
         default: false
       marketing_version:
         description: CFBundleShortVersionString of this upload
         required: true
-        default: "0.2.1"
+        default: "0.3.0"
       upload:
         description: Upload to App Store Connect (false = build, sign and verify only)
         type: boolean
@@ -120,7 +120,7 @@ jobs:
           flavour="${INPUT_FLAVOUR:-Dual}"
           case "$flavour" in Dual|XrayOnly) ;; *) echo "bad flavour '$flavour'"; exit 1 ;; esac
           { echo "version=$version"; echo "build=$build"; echo "upload=$upload"; echo "flavour=$flavour"; } >> "$GITHUB_OUTPUT"
-          echo "### GO BULL Scope $version ($build), $flavour, upload=$upload" >> "$GITHUB_STEP_SUMMARY"
+          echo "### Go Bull Smart Engine $version ($build), $flavour, upload=$upload" >> "$GITHUB_STEP_SUMMARY"
           echo "marketing $version build $build flavour $flavour upload=$upload"
 
       - name: Signing material (temporary keychain, ASC key)
@@ -169,7 +169,7 @@ jobs:
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
         run: |
           python3 -I Tools/asc.py register-bundle-id --identifier "$MIHOMO_EXT_BUNDLE_ID" --name "Scope Mihomo tunnel" --capability NETWORK_EXTENSIONS
-          python3 -I Tools/asc.py register-bundle-id --identifier "$WIDGET_BUNDLE_ID" --name "GO BULL Scope Widget"
+          python3 -I Tools/asc.py register-bundle-id --identifier "$WIDGET_BUNDLE_ID" --name "Go Bull Smart Engine Widget"
 
       - name: App Store provisioning profiles
         env:
@@ -214,7 +214,7 @@ jobs:
         id: key
         run: |
           echo "xray=${{ hashFiles('Cores/Bridge/**', 'Cores/BuildScripts/bridge-apple-xcframework.sh', 'Cores/BuildScripts/mihomo-apple-patch.sh') }}" >> "$GITHUB_OUTPUT"
-          echo "mihomo=${{ hashFiles('Cores/MihomoBridge/**', 'Cores/BuildScripts/bridge-apple-xcframework.sh', 'Cores/BuildScripts/mihomo-apple-patch.sh') }}" >> "$GITHUB_OUTPUT"
+          echo "mihomo=${{ hashFiles('Cores/MihomoBridge/**', 'Cores/Bridge/engine/race*.go', 'Cores/BuildScripts/bridge-apple-xcframework.sh', 'Cores/BuildScripts/mihomo-apple-patch.sh') }}" >> "$GITHUB_OUTPUT"
       - name: Restore the Xray xcframework
         id: cache
         uses: actions/cache/restore@v4

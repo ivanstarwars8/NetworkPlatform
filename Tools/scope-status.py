@@ -1,4 +1,4 @@
-"""Read-only delivery check scoped to GO BULL Scope, with no tester data."""
+"""Read-only delivery check scoped to Go Bull Smart Engine, with no tester data."""
 import os
 from pathlib import Path
 import runpy
@@ -12,7 +12,7 @@ app = "6833782634"
 a = call("GET", "/v1/apps/" + app)["data"]["attributes"]
 if a.get("bundleId") != "com.gbnconnect.app":
     sys.exit("Unexpected app identity")
-print("Scope name confirmed:", a.get("name") == "GO BULL Scope")
+print("Scope name confirmed:", a.get("name") == "Go Bull Smart Engine")
 data = call("GET", "/v1/builds", {"filter[app]": app, "filter[version]": build,
                                       "include": "buildBetaDetail,preReleaseVersion"})
 if len(data["data"]) != 1:
