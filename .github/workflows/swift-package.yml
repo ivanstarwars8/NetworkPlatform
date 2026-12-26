@@ -29,9 +29,20 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  ios-ui:
+    if: github.event_name == 'workflow_dispatch'
+    name: iOS app and widget typecheck
+    runs-on: macos-15-intel
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          x="$(ls -d /Applications/Xcode_26*.app | grep -vi beta | sort -V | tail -1)"
+          export DEVELOPER_DIR="$x/Contents/Developer"
+          Tools/check-ios-ui.sh
   macos:
     name: swift build + test (macOS)
-    runs-on: macos-26
+    runs-on: macos-15-intel
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -42,6 +53,8 @@ jobs:
       - name: Test
         run: |
           set -o pipefail
+          export NP_EXPORT_DIR="$(mktemp -d)"
+          trap 'rm -rf "$NP_EXPORT_DIR"' EXIT
           swift test --skip-build 2>&1 | tee swift-test.log
           grep -E "Test Suite 'All tests' (passed|failed)" -A1 swift-test.log | tee -a "$GITHUB_STEP_SUMMARY"
 
@@ -62,5 +75,7 @@ jobs:
       - name: Test
         run: |
           set -o pipefail
+          export NP_EXPORT_DIR="$(mktemp -d)"
+          trap 'rm -rf "$NP_EXPORT_DIR"' EXIT
           swift test --skip-build 2>&1 | tee swift-test.log
           grep -E "Test Suite 'All tests' (passed|failed)" -A1 swift-test.log | tee -a "$GITHUB_STEP_SUMMARY"
