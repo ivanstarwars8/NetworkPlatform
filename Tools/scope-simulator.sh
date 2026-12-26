@@ -41,23 +41,31 @@ xcrun simctl bootstatus "$udid" -b
 xcrun simctl install "$udid" "$app"
 xcrun simctl ui "$udid" appearance dark
 mkdir -p ../Screens
-for page in home settings config data tools; do
-    SIMCTL_CHILD_SCOPE_PREVIEW_PAGE="$page" xcrun simctl launch --terminate-running-process "$udid" "$bundle" -AppleLanguages '(ru)' -AppleLocale ru_RU
+# Warm the simulator and wait for actual presentation before capturing. A fixed delay
+# on cold launch could leave only the status bar visible on loaded Intel runners.
+container="$(xcrun simctl get_app_container "$udid" "$bundle" data)"
+capture() {
+    local page="$1" accent="$2" name="$3"
+    SIMCTL_CHILD_SCOPE_PREVIEW_PAGE="$page" xcrun simctl launch --terminate-running-process "$udid" "$bundle" -AppleLanguages '(ru)' -AppleLocale ru_RU -scope.accent "$accent"
     if [ "$page" = config ]; then
-        container="$(xcrun simctl get_app_container "$udid" "$bundle" data)"
-        for _ in {1..45}; do
+        for _ in {1..60}; do
             [ ! -f "$container/tmp/config-ready" ] || break
             sleep 2
         done
         [ -f "$container/tmp/config-ready" ] || { echo "Configuration did not appear"; exit 1; }
     fi
-    sleep 14
-    xcrun simctl io "$udid" screenshot "../Screens/$page.png"
-done
-# Open a real custom URL via iOS. Never confirm the import or contact a remote server.
-xcrun simctl openurl "$udid" 'gobullscope://import?url=https%3A%2F%2Fexample.org%2Fsub%2Fdemo-001'
-sleep 7
-xcrun simctl io "$udid" screenshot "../Screens/provider.png"
+    sleep 18
+    xcrun simctl io "$udid" screenshot "../Screens/$name.png"
+}
+capture config honey config
+capture home honey home
+capture home cyan blue
+capture home graphite graphite
+# Test the app's consent sheet without accepting iOS's separate open-URL alert.
+capture 'import?url=https%3A%2F%2Fexample.org%2Fsub%2Fdemo-001' honey provider
+capture settings honey settings
+capture data honey data
+capture tools honey tools
 xcrun simctl terminate "$udid" "$bundle"
 xcrun simctl shutdown "$udid"
-test "$(shasum ../Screens/*.png | cut -d' ' -f1 | sort -u | wc -l)" -eq 6
+test "$(shasum ../Screens/*.png | cut -d' ' -f1 | sort -u | wc -l)" -eq 8
