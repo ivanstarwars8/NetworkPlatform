@@ -30,6 +30,7 @@ const (
 	memberDeadline = 2200 * time.Millisecond
 	probeSize      = 64 << 10
 	MaxRaceRequest = 16 << 10
+	recoveryURL    = "https://www.gstatic.com/generate_204"
 )
 
 type raceMember struct {
@@ -38,9 +39,10 @@ type raceMember struct {
 }
 
 type raceRequest struct {
-	Group   string       `json:"group"`
-	URL     string       `json:"url"`
-	Members []raceMember `json:"members"`
+	Group       string       `json:"group"`
+	URL         string       `json:"url"`
+	Members     []raceMember `json:"members"`
+	Recovery204 bool         `json:"recovery204,omitempty"`
 }
 
 // Member times are measured from that member's own start, excluding its scheduled delay.
@@ -73,6 +75,10 @@ func parseRace(data []byte) (request raceRequest, valid bool) {
 	d := json.NewDecoder(bytes.NewReader(data))
 	d.DisallowUnknownFields()
 	if d.Decode(&request) != nil || d.Decode(new(any)) != io.EOF {
+		return
+	}
+	// No URL normalization here: reject even an explicit :443 or an empty query.
+	if request.Recovery204 && request.URL != recoveryURL {
 		return
 	}
 	if len(request.Members) == 0 || len(request.Members) > maxRaceMembers ||
@@ -216,7 +222,7 @@ func runRace(ctx context.Context, start time.Time, req raceRequest, dial raceDia
 				defer workers.Done()
 				memberCtx, stop := context.WithDeadline(ctx, progress[i].start.Add(memberDeadline))
 				defer stop()
-				reason := probe(memberCtx, req.URL, m.Tag, dial, roots, &progress[i])
+				reason := probe(memberCtx, req, m.Tag, dial, roots, &progress[i])
 				now := time.Now()
 				if now.Sub(progress[i].start) >= memberDeadline || memberCtx.Err() == context.DeadlineExceeded {
 					reason = "timeout"
@@ -232,10 +238,14 @@ func runRace(ctx context.Context, start time.Time, req raceRequest, dial raceDia
 			active--
 			if ctx.Err() == nil && c.end.Before(end) {
 				r := progress[c.index].snapshot(c.end, c.reason)
-				out.Members[c.index] = r
 				if r.Status == "ready" {
 					out.Winner = r.Tag
+					if req.Recovery204 {
+						// A 204 establishes reachability only. Never count it as a 64 KiB sample.
+						r.Status = "reachable"
+					}
 				}
+				out.Members[c.index] = r
 			}
 		case <-ctx.Done():
 		case <-wake:
@@ -265,7 +275,7 @@ func runRace(ctx context.Context, start time.Time, req raceRequest, dial raceDia
 // connection pool, redirect, retry, cookie jar, decompression or direct fallback.
 // The real core adapters get the request context, including its deadline. Closing the
 // raw stream on cancellation also interrupts Xray virtual streams without SetDeadline.
-func probe(ctx context.Context, target, tag string, dial raceDial, roots *x509.CertPool, state *probeProgress) (reason string) {
+func probe(ctx context.Context, req raceRequest, tag string, dial raceDial, roots *x509.CertPool, state *probeProgress) (reason string) {
 	defer func() {
 		if recover() != nil {
 			reason = "internal"
@@ -274,20 +284,26 @@ func probe(ctx context.Context, target, tag string, dial raceDial, roots *x509.C
 	if ctx.Err() != nil {
 		return "cancelled"
 	}
-	var random [16]byte
-	if _, err := rand.Read(random[:]); err != nil {
-		return "internal"
+	if req.Recovery204 && req.URL != recoveryURL {
+		return "url"
 	}
-	nonce := hex.EncodeToString(random[:])
-	request, err := http.NewRequestWithContext(ctx, http.MethodGet, target, nil)
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet, req.URL, nil)
 	if err != nil {
 		return "url"
 	}
 	u := request.URL
-	if u.RawQuery != "" {
-		u.RawQuery += "&"
+	var nonce string
+	if !req.Recovery204 {
+		var random [16]byte
+		if _, err := rand.Read(random[:]); err != nil {
+			return "internal"
+		}
+		nonce = hex.EncodeToString(random[:])
+		if u.RawQuery != "" {
+			u.RawQuery += "&"
+		}
+		u.RawQuery += "nonce=" + nonce
 	}
-	u.RawQuery += "nonce=" + nonce
 	request.Header.Set("Cache-Control", "no-store, no-cache")
 	request.Header.Set("Pragma", "no-cache")
 	request.Header.Set("Accept-Encoding", "identity")
@@ -323,6 +339,19 @@ func probe(ctx context.Context, target, tag string, dial raceDial, roots *x509.C
 	response, err := http.ReadResponse(reader, request)
 	if err != nil {
 		return "headers"
+	}
+	if req.Recovery204 {
+		if response.StatusCode != http.StatusNoContent {
+			return "http_" + strconv.Itoa(response.StatusCode)
+		}
+		if length := response.Header.Get("Content-Length"); (length != "" && length != "0") ||
+			len(response.TransferEncoding) != 0 || reader.Buffered() != 0 {
+			return "length"
+		}
+		if ctx.Err() != nil {
+			return "cancelled"
+		}
+		return ""
 	}
 	if response.StatusCode != http.StatusOK {
 		return "http_" + strconv.Itoa(response.StatusCode)

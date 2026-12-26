@@ -2,10 +2,14 @@ package engine
 
 import (
 	"context"
+	"crypto/ed25519"
+	"crypto/rand"
+	"crypto/tls"
 	"crypto/x509"
 	"encoding/json"
 	"fmt"
 	"io"
+	"math/big"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -81,6 +85,96 @@ func TestProbeRejectsInvalidRequest(t *testing.T) {
 	data, _ := json.Marshal(oneProbe("https://test.example"))
 	if _, ok := parseRace(append(data, data...)); ok {
 		t.Fatal("multiple requests")
+	}
+}
+
+func TestRecovery204OnlyAllowsExactURL(t *testing.T) {
+	for _, target := range []string{
+		"http://www.gstatic.com/generate_204", "https://gstatic.com/generate_204",
+		"https://www.gstatic.com:443/generate_204", "https://www.gstatic.com:8443/generate_204",
+		"https://user@www.gstatic.com/generate_204", "https://www.gstatic.com.example/generate_204",
+		recoveryURL + "?", recoveryURL + "?nonce=test", recoveryURL + "#", recoveryURL + "/",
+	} {
+		req := oneProbe(target)
+		req.Recovery204 = true
+		data, _ := json.Marshal(req)
+		if _, ok := parseRace(data); ok {
+			t.Fatalf("allowed recovery on %s", target)
+		}
+	}
+}
+
+// Verify SNI, hostname and roots with an ephemeral loopback certificate. The
+// dialer below never uses the supplied destination for an actual connection.
+func TestRecovery204ReachabilityOnly(t *testing.T) {
+	pub, key, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cert := &x509.Certificate{
+		SerialNumber: big.NewInt(1),
+		DNSNames:     []string{"www.gstatic.com"},
+		NotBefore:    time.Now().Add(-time.Hour),
+		NotAfter:     time.Now().Add(time.Hour),
+	}
+	der, err := x509.CreateCertificate(rand.Reader, cert, cert, pub, key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		code           int
+		recovery       bool
+		status, reason string
+	}{
+		{204, true, "reachable", ""},
+		{200, true, "failed", "http_200"},
+		{302, true, "failed", "http_302"},
+		{503, true, "degraded", "http_503"},
+		{204, false, "failed", "http_204"},
+	} {
+		t.Run(fmt.Sprintf("%d/recovery=%t", tc.code, tc.recovery), func(t *testing.T) {
+			var requests atomic.Int32
+			server := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				requests.Add(1)
+				if r.Host != "www.gstatic.com" || r.TLS.ServerName != r.Host || r.Method != "GET" ||
+					r.URL.Path != "/generate_204" || r.Header.Get("X-Probe-Nonce") != "" {
+					t.Error("unexpected probe")
+				}
+				if tc.recovery && r.RequestURI != "/generate_204" || !tc.recovery && len(r.URL.Query().Get("nonce")) != 32 {
+					t.Error("unexpected query")
+				}
+				if tc.code == 302 {
+					w.Header().Set("Location", "/elsewhere")
+				}
+				w.WriteHeader(tc.code)
+			}))
+			server.TLS = &tls.Config{Certificates: []tls.Certificate{{Certificate: [][]byte{der}, PrivateKey: key}}}
+			server.StartTLS()
+			defer server.Close()
+			roots := x509.NewCertPool()
+			roots.AddCert(server.Certificate())
+			dial := func(ctx context.Context, tag, address string) (net.Conn, error) {
+				if tag != "a" || address != "www.gstatic.com:443" {
+					t.Error("unexpected outbound")
+				}
+				return localProbeDial(ctx, tag, server.Listener.Addr().String())
+			}
+			req := oneProbe(recoveryURL)
+			req.Recovery204 = tc.recovery
+			result := raceForTest(t, context.Background(), req, dial, roots)
+			m := result.Members[0]
+			if requests.Load() != 1 || m.Status != tc.status || m.Reason != tc.reason || m.Bytes != 0 ||
+				m.TTFBMs == 0 || m.Ms16 != 0 || m.Ms32 != 0 || m.Ms64 != 0 ||
+				(result.Winner == "a") != (tc.status == "reachable") {
+				t.Fatal(result)
+			}
+			if tc.status == "reachable" {
+				untrusted := raceForTest(t, context.Background(), req, dial, x509.NewCertPool())
+				if untrusted.Winner != "" || untrusted.Members[0].Reason != "tls" || requests.Load() != 1 {
+					t.Fatal(untrusted)
+				}
+			}
+		})
 	}
 }
 
