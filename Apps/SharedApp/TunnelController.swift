@@ -19,8 +19,7 @@
 // the system accepts that rewrite is check E-3 on a device).
 //
 // The start request is compiled by `ProfileLibraryModel` (selected profile) and
-// passed to `connect(with:)`. `connect()` starts without a request, which works
-// only when the extension has a snapshot.
+// passed to `connect(with:)`. System-initiated starts use the extension snapshot.
 //
 // Diagnostics: `lastDisconnectError` is the system's record of why the tunnel
 // last stopped (the extension's start error, `fetchLastDisconnectError`), and
@@ -87,6 +86,8 @@ final class TunnelController: ObservableObject {
     private var nextRequestID: UInt64 = 1
     private var queryInFlight = false
     private var syncTask: Task<Void, Never>?
+    private var activating = false
+    private var syncAfterActivation = false
 
     let platform = AutomationPlatform.current
     private let defaults: UserDefaults
@@ -110,15 +111,20 @@ final class TunnelController: ObservableObject {
 
     /// Finds the VPN configuration that belongs to one of our extensions, if any.
     func refresh() async {
+        guard !activating else { return }
         do {
             let managers = try await NETunnelProviderManager.loadAllFromPreferences()
+            guard !activating else { return }
             let catalog = self.catalog
             let app = appBundleIdentifier
-            let ours = managers.first { candidate in
+            let known = managers.filter { candidate in
                 guard let proto = candidate.protocolConfiguration as? NETunnelProviderProtocol,
                       let identifier = proto.providerBundleIdentifier else { return false }
                 return catalog.coreID(forProviderBundleIdentifier: identifier, appBundleIdentifier: app) != nil
             }
+            // Older installs can have several configurations. Prefer the active one.
+            let ours = known.first { $0.connection.status != .disconnected && $0.connection.status != .invalid }
+                ?? known.first { $0.isEnabled } ?? known.first
             adopt(ours)
             if let ours = ours {
                 #if !os(tvOS)
@@ -168,60 +174,122 @@ final class TunnelController: ObservableObject {
         }
     }
 
-    /// Starts the tunnel without a request: the extension reuses its
-    /// snapshot of the last successful start, or refuses.
-    func connect() {
-        start(options: nil)
+    /// Re-read iOS preferences on every explicit start. A different configuration
+    /// may have been enabled since this app was last in the foreground.
+    private func connect(with request: TunnelStartRequest) async -> Bool {
+        guard let manager, let provider = providerBundleIdentifier(for: request.coreID) else {
+            lastError = "Конфигурация недоступна. Откройте приложение и подключитесь снова."
+            return false
+        }
+        activating = true
+        defer {
+            activating = false
+            if syncAfterActivation {
+                syncAfterActivation = false
+                scheduleSync()
+            }
+        }
+        await syncTask?.value
+        let name = "Go Bull Smart Engine"
+        do {
+            try await TunnelActivation.run(load: {
+                try await manager.loadFromPreferences()
+            }, inspect: {
+                guard self.manager === manager,
+                      let proto = manager.protocolConfiguration as? NETunnelProviderProtocol,
+                      let identifier = proto.providerBundleIdentifier,
+                      self.catalog.coreID(forProviderBundleIdentifier: identifier,
+                                          appBundleIdentifier: self.appBundleIdentifier) != nil
+                else { return .unavailable }
+                let state = manager.connection.status
+                guard state == .disconnected || state == .invalid else { return .busy }
+                guard manager.isEnabled else { return .disabled }
+                guard identifier == provider, manager.localizedDescription == name,
+                      Self.trafficLockMatches(self.automation, proto) else { return .needsUpdate }
+                return .ready
+            }, saveEnabled: {
+                guard let proto = manager.protocolConfiguration as? NETunnelProviderProtocol else {
+                    throw TunnelActivation.Failure.unavailable
+                }
+                proto.providerBundleIdentifier = provider
+                proto.serverAddress = name
+                Self.applyTrafficLock(self.automation, to: proto)
+                manager.protocolConfiguration = proto
+                manager.localizedDescription = name
+                manager.isEnabled = true
+                try await manager.saveToPreferences()
+            }, launch: {
+                self.selectedCoreID = request.coreID
+                try self.launch(request, manager: manager)
+            }, retryable: { error in
+                let ns = error as NSError
+                return ns.domain == NEVPNErrorDomain &&
+                    (ns.code == NEVPNError.configurationDisabled.rawValue ||
+                     ns.code == NEVPNError.configurationStale.rawValue)
+            })
+            onDemandState.userConnected()
+            persistAutomation()
+            lastError = nil
+            return true
+        } catch {
+            lastError = Self.activationMessage(error)
+            return false
+        }
     }
 
-    /// Starts the tunnel with a compiled request. The extension is the one of
-    /// the request's engine. The request goes to the extension through a file
-    /// in the App Group container; the start options carry only a reference to
-    /// it (length and SHA-256 included).
-    @discardableResult
-    func connect(with request: TunnelStartRequest) async -> Bool {
-        guard manager != nil else { return false }
-        var request = request
-        let minutes = UserDefaults.standard.integer(forKey: "engine.timer")
+    private static func activationMessage(_ error: Error) -> String {
+        let ns = error as NSError
+        if let ipc = error as? TunnelIPCError {
+            return "Не удалось передать профиль расширению: \(ipc.summary). Попробуйте подключиться ещё раз."
+        }
+        let failure = error as? TunnelActivation.Failure
+        if failure == .stillDisabled ||
+            (ns.domain == NEVPNErrorDomain && ns.code == NEVPNError.configurationDisabled.rawValue) {
+            #if os(iOS)
+            return String(localized: "iOS отключила конфигурацию. Откройте Настройки → Основные → VPN и управление устройством → VPN, выберите Go Bull Smart Engine и повторите подключение.")
+            #else
+            return "Включите конфигурацию Go Bull Smart Engine в настройках системы и повторите подключение."
+            #endif
+        }
+        if failure == .busy { return "Состояние туннеля изменилось. Дождитесь окончания переключения." }
+        if failure != nil || (ns.domain == NEVPNErrorDomain && ns.code == NEVPNError.configurationStale.rawValue) {
+            return "Не удалось применить настройки туннеля. Откройте приложение и подключитесь снова."
+        }
+        return "Туннель не запустился: \(error.localizedDescription)."
+    }
+
+    /// Build a fresh one-use handoff for each launch. A synchronous refusal
+    /// means the extension never took ownership of that handoff.
+    private func launch(_ prepared: TunnelStartRequest, manager: NETunnelProviderManager) throws {
+        var request = prepared
+        let minutes = defaults.integer(forKey: "engine.timer")
         if !automation.connectOnDemand, [5, 15, 30, 60, 120].contains(minutes) {
             request.timerSeconds = minutes * 60
         }
-        guard await selectExtension(for: request.coreID) else { return false }
-        // A manual connect resumes on-demand, but only once the tunnel is up (statusDidChange): enabling it now
-        // could let the system start the previous snapshot before this request.
-        onDemandState.userConnected()
-        persistAutomation()
-        await saveTrafficLockIfIdle()
-        do {
-            #if os(iOS)
-            if request.coreID == "mihomo" {
-                let reference = try ScopeHandoff.write(request)
-                var accepted = false
-                defer { if !accepted { ScopeHandoff.discard(reference) } }
-                accepted = start(options: try reference.startOptions())
-                return accepted
+        #if os(iOS)
+        if request.coreID == "mihomo" {
+            let reference = try ScopeHandoff.write(request)
+            do { try manager.connection.startVPNTunnel(options: reference.startOptions()) }
+            catch {
+                ScopeHandoff.discard(reference)
+                throw error
             }
-            #endif
-            let handoff = ConfigurationHandoff(directory: try ConfigurationHandoff.sharedDirectory())
-            let reference = try handoff.write(request)
-            let options = try reference.startOptions()
-            if !start(options: options) {
-                // The extension will never read the file.
-                handoff.discard(reference)
-                return false
-            }
-            return true
-        } catch let error as TunnelIPCError {
-            lastError = "Не удалось передать профиль расширению: \(error.summary). Попробуйте подключиться ещё раз."
-        } catch {
-            lastError = "Не удалось передать профиль расширению. Попробуйте подключиться ещё раз."
+            return
         }
-        return false
+        #endif
+        let handoff = ConfigurationHandoff(directory: try ConfigurationHandoff.sharedDirectory())
+        let reference = try handoff.write(request)
+        do { try manager.connection.startVPNTunnel(options: reference.startOptions()) }
+        catch {
+            handoff.discard(reference)
+            throw error
+        }
     }
 
     /// Starts a prepared start under supervision: a failed start may be followed by one automatic retry
     /// (rollback to the last known good configuration, or in Авто the other engine).
     func start(_ prepared: PreparedStart, library: ProfileLibraryModel) async {
+        guard !activating else { return }
         supervisedLibrary = library
         if prepared.attempt.origin == .user { supervisorNotice = nil }
         guard await connect(with: prepared.request) else {
@@ -231,48 +299,6 @@ final class TunnelController: ObservableObject {
         }
         currentStart = prepared
         supervisor.began(prepared.attempt, at: ProcessInfo.processInfo.systemUptime)
-    }
-
-    @discardableResult
-    private func start(options: [String: NSObject]?) -> Bool {
-        guard let manager = manager else { return false }
-        do {
-            try manager.connection.startVPNTunnel(options: options)
-            lastError = nil
-            return true
-        } catch {
-            lastError = "Туннель не запустился: \(error.localizedDescription)."
-            return false
-        }
-    }
-
-    /// Points the VPN configuration at the extension of `coreID` (one engine
-    /// per extension process, ADR-0001). Saved only when it changes; a change
-    /// takes effect at the next start, so it is refused while the tunnel runs.
-    private func selectExtension(for coreID: String) async -> Bool {
-        guard let manager = manager, let proto = manager.protocolConfiguration as? NETunnelProviderProtocol else { return false }
-        guard let provider = providerBundleIdentifier(for: coreID) else {
-            lastError = "В этой сборке нет расширения для движка \(coreID)."
-            return false
-        }
-        if proto.providerBundleIdentifier == provider && manager.localizedDescription == "Go Bull Smart Engine" { return true }
-        guard status == .disconnected || status == .invalid else {
-            lastError = "Отключитесь, чтобы перейти на движок \(coreID)."
-            return false
-        }
-        manager.localizedDescription = "Go Bull Smart Engine"
-        proto.serverAddress = "Go Bull Smart Engine"
-        proto.providerBundleIdentifier = provider
-        manager.protocolConfiguration = proto
-        do {
-            try await manager.saveToPreferences()
-            try await manager.loadFromPreferences()
-            selectedCoreID = coreID
-            return true
-        } catch {
-            lastError = "Не удалось переключить движок: \(error.localizedDescription)."
-            return false
-        }
     }
 
     /// Stops the tunnel at the user's request. On-demand is switched off first and stays suspended until the
@@ -624,6 +650,7 @@ final class TunnelController: ObservableObject {
 
     /// Runs `syncAutomation` after any sync already under way, so two saves never overlap.
     private func scheduleSync() {
+        guard !activating else { syncAfterActivation = true; return }
         let previous = syncTask
         syncTask = Task { [weak self] in
             await previous?.value
@@ -659,15 +686,6 @@ final class TunnelController: ObservableObject {
         }
         guard changed else { return }
         await save(manager, failure: "Не удалось сохранить настройки автоподключения")
-    }
-
-    /// Before a manual start: writes pending traffic-lock options while the tunnel is still down.
-    private func saveTrafficLockIfIdle() async {
-        guard isIdle, let manager = manager, let proto = manager.protocolConfiguration,
-              !TunnelController.trafficLockMatches(automation, proto) else { return }
-        TunnelController.applyTrafficLock(automation, to: proto)
-        manager.protocolConfiguration = proto
-        await save(manager, failure: "Не удалось сохранить параметры трафика")
     }
 
     private var isIdle: Bool { status == .disconnected || status == .invalid }

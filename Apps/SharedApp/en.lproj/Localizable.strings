@@ -976,3 +976,4 @@
 "Этот маршрут не запускался. Его доступность неизвестна." = "This route wasn’t tested. Its availability is unknown.";
 "Ядро не смогло открыть соединение. Разделить причины на уровне DNS, транспорта и сервера по этому замеру нельзя." = "The engine couldn’t open a connection. This test can’t distinguish between DNS, transport, and server issues.";
 "диагностика" = "diagnostics";
+"iOS отключила конфигурацию. Откройте Настройки → Основные → VPN и управление устройством → VPN, выберите Go Bull Smart Engine и повторите подключение." = "iOS disabled the configuration. Open Settings → General → VPN & Device Management → VPN, select Go Bull Smart Engine and try connecting again.";
