@@ -10,8 +10,8 @@ public enum SourceMetadata {
         "profile-update-interval", "subscription-userinfo", "support-url", "profile-web-page-url",
         "homepage", "announce", "announce-url", "banner-text", "banner-button-text", "banner-button-url",
         "banner-url", "expiry-banner-text", "expiry-banner-button-text", "expiry-banner-button-url",
-        "expiry-banner-url", "scope-country", "scope-engine", "scope-test-method", "scope-test-url",
-        "scope-configuration-url", "ping-type"
+        "expiry-banner-url", "smart-country", "smart-engine", "smart-test-method", "smart-test-url",
+        "smart-configuration-url", "ping-type"
     ]
 
     public static func parse(headers: [String: String], body: String = "") -> SubscriptionSourceInfo? {
@@ -49,11 +49,11 @@ public enum SourceMetadata {
         values["profile-web-page-url"] = first("profile-web-page-url","homepage")
         values["support-url"] = first("support-url")
         values["announce-url"] = first("announce-url")
-        values["scope-test-url"] = first("scope-test-url")
-        values["scope-configuration-url"] = first("scope-configuration-url")
-        values["scope-engine"] = first("scope-engine")
-        values["scope-country"] = first("scope-country")
-        values["scope-test-method"] = first("scope-test-method") ?? (first("ping-type")?.lowercased() == "tcp" ? "CONNECT" : nil)
+        values["smart-test-url"] = first("smart-test-url")
+        values["smart-configuration-url"] = first("smart-configuration-url")
+        values["smart-engine"] = first("smart-engine")
+        values["smart-country"] = first("smart-country")
+        values["smart-test-method"] = first("smart-test-method") ?? (first("ping-type")?.lowercased() == "tcp" ? "CONNECT" : nil)
         values["profile-update-interval"] = first("profile-update-interval")
         if let usage = first("subscription-userinfo") {
             for component in usage.split(separator: ";") {

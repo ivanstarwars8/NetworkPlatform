@@ -73,6 +73,15 @@ struct CBridgeBinding: BridgeABI {
         }
     }
 
+    static func runCheck(_ input: Data) -> String {
+        input.withUnsafeBytes { bytes in
+            let pointer = UnsafeMutablePointer(mutating: bytes.baseAddress?.assumingMemoryBound(to: CChar.self))
+            return take(npb_race(pointer, Int32(clamping: bytes.count)))
+        }
+    }
+
+    static func cancelCheck() { _ = take(npb_cancel_race()) }
+
     func state() -> Int32 {
         Int32(npb_state())
     }

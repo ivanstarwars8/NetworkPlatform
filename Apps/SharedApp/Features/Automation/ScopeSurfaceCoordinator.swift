@@ -147,6 +147,9 @@ enum ScopeSurfaceCoordinator {
         if force || comparable != state || (old?.validUntil ?? .distantPast) <= Date().addingTimeInterval(60) {
             previous = state
             ScopeSurfaceCache.write(state)
+            #if canImport(WatchConnectivity)
+            ScopeWatchLink.send(state)
+            #endif
             WidgetCenter.shared.reloadTimelines(ofKind: "ScopeShortcuts")
             if #available(iOS 18.0, *) { ControlCenter.shared.reloadAllControls() }
         }

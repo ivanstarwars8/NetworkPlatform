@@ -13,9 +13,9 @@ public struct SubscriptionSourceInfo: Codable, Hashable, Sendable {
     public var bannerButtonText: String? { fields["banner-button-text"] }
     public var expiryBannerText: String? { fields["expiry-banner-text"] }
     public var expiryButtonText: String? { fields["expiry-banner-button-text"] }
-    public var countryCode: String? { fields["scope-country"] }
-    public var recommendedEngine: String? { fields["scope-engine"] }
-    public var testMethod: String? { fields["scope-test-method"] }
+    public var countryCode: String? { fields["smart-country"] }
+    public var recommendedEngine: String? { fields["smart-engine"] }
+    public var testMethod: String? { fields["smart-test-method"] }
     public var updateHours: Int? { fields["profile-update-interval"].flatMap(Int.init) }
     public var uploadBytes: Int64? { fields["upload"].flatMap(Int64.init) }
     public var downloadBytes: Int64? { fields["download"].flatMap(Int64.init) }
@@ -48,13 +48,13 @@ public struct SubscriptionSourceInfo: Codable, Hashable, Sendable {
         return amount(used) + (limit.map { " / " + $0 } ?? "")
     }
 
-    public var testURL: URL? { url("scope-test-url") }
+    public var testURL: URL? { url("smart-test-url") }
     public var supportURL: URL? { url("support-url") }
     public var accountURL: URL? { url("profile-web-page-url") }
     public var announcementURL: URL? { url("announce-url") }
     public var bannerURL: URL? { url("banner-button-url") }
     public var expiryURL: URL? { url("expiry-banner-button-url") }
-    public var configurationURL: URL? { url("scope-configuration-url") }
+    public var configurationURL: URL? { url("smart-configuration-url") }
     private func url(_ key: String) -> URL? { fields[key].flatMap { URL(string: $0) } }
 
     /// The country is a source-supplied label, never a geolocation guarantee.
@@ -95,8 +95,8 @@ public struct SubscriptionSourceInfo: Codable, Hashable, Sendable {
                }) { safe[key] = value }
         }
         for key in ["support-url","profile-web-page-url","announce-url","banner-button-url",
-                    "expiry-banner-button-url","scope-test-url","scope-configuration-url"] {
-            if let text = input[key], Self.safeLink(text, probe: key == "scope-test-url") {
+                    "expiry-banner-button-url","smart-test-url","smart-configuration-url"] {
+            if let text = input[key], Self.safeLink(text, probe: key == "smart-test-url") {
                 safe[key] = text
             }
         }
@@ -107,13 +107,13 @@ public struct SubscriptionSourceInfo: Codable, Hashable, Sendable {
             if key == "profile-update-interval", !(1...168).contains(number) { continue }
             safe[key] = String(number)
         }
-        if let engine = input["scope-engine"]?.lowercased(), ["auto","xray","mihomo"].contains(engine) {
-            safe["scope-engine"] = engine
+        if let engine = input["smart-engine"]?.lowercased(), ["auto","xray","mihomo"].contains(engine) {
+            safe["smart-engine"] = engine
         }
-        if let method = input["scope-test-method"]?.uppercased(), ["CONNECT","TLS"].contains(method) {
-            safe["scope-test-method"] = method
+        if let method = input["smart-test-method"]?.uppercased(), ["CONNECT","TLS"].contains(method) {
+            safe["smart-test-method"] = method
         }
-        safe["scope-country"] = input["scope-country"].flatMap(Self.country)
+        safe["smart-country"] = input["smart-country"].flatMap(Self.country)
         fields = safe
     }
 

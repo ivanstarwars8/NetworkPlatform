@@ -14,7 +14,7 @@ final class SourceMetadataTests: XCTestCase {
             let encoded = Data("Имя\nОписание".utf8).base64EncodedString()
             let info = try XCTUnwrap(SourceMetadata.parse(headers: [
                 "PrOfIlE-TitLE": "base64:" + encoded, "support-url": "bad",
-                "scope-engine": "Mihomo", "PING-TYPE": "tcp", "banner-text": "Обновление"
+                "smart-engine": "Mihomo", "PING-TYPE": "tcp", "banner-text": "Обновление"
             ], body: contents))
             XCTAssertEqual(info.title, "Имя")
             XCTAssertEqual(info.descriptionText, "Описание")
@@ -36,12 +36,12 @@ final class SourceMetadataTests: XCTestCase {
                       "https://example.org@bad.example/", "https://example.org/path%0a", "https://example.org/#x",
                       "https://example.org/%5Cpath", "gobullscope://import?url=https%3A%2F%2Fexample.org"]
         for url in unsafe {
-            XCTAssertNil(SourceMetadata.parse(headers: ["scope-test-url": url, "homepage": url]))
+            XCTAssertNil(SourceMetadata.parse(headers: ["smart-test-url": url, "homepage": url]))
         }
         let info = try XCTUnwrap(SourceMetadata.parse(headers: [
-            "scope-test-url": "https://a.example.org/path?key=hidden", "banner-url": "https://example.org/account",
+            "smart-test-url": "https://a.example.org/path?key=hidden", "banner-url": "https://example.org/account",
             "profile-title": "bad\u{202e}name", "announce": String(repeating: "a", count: 513),
-            "scope-engine": "other", "profile-update-interval": "169", "new-url": "https://bad.example/"
+            "smart-engine": "other", "profile-update-interval": "169", "new-url": "https://bad.example/"
         ]))
         XCTAssertNil(info.title)
         XCTAssertNil(info.announcement)
@@ -49,7 +49,7 @@ final class SourceMetadataTests: XCTestCase {
         XCTAssertNil(info.recommendedEngine)
         XCTAssertNil(info.updateHours)
         XCTAssertEqual(info.bannerURL?.host, "example.org")
-        XCTAssertEqual(SourceMetadata.parse(headers: ["scope-test-url":"https://a.example.org/test"])?.testURL?.path, "/test")
+        XCTAssertEqual(SourceMetadata.parse(headers: ["smart-test-url":"https://a.example.org/test"])?.testURL?.path, "/test")
         let archived = Data(#"{"banner-button-url":"file:///local","upload":"-1"}"#.utf8)
         XCTAssertTrue(try JSONDecoder().decode(SubscriptionSourceInfo.self, from: archived).isEmpty)
     }
@@ -57,7 +57,7 @@ final class SourceMetadataTests: XCTestCase {
     func testNumbersAndRegions() throws {
         let info = try XCTUnwrap(SourceMetadata.parse(headers: [
             "subscription-userinfo":"upload=44; download=56; total=1000; expire=1900000000",
-            "Scope-Country":"fr"
+            "Smart-Country":"fr"
         ]))
         XCTAssertEqual(info.expiresAt?.timeIntervalSince1970, 1_900_000_000)
         XCTAssertEqual(info.usedBytes, 100)
@@ -91,7 +91,7 @@ final class SourceMetadataTests: XCTestCase {
         let store = try ProfileStore(directory: folder, secrets: secrets)
         let fetcher = FakeFetcher()
         let manager = SubscriptionManager(profiles: store, records: SubscriptionRecordStore(directory: folder), fetcher: fetcher)
-        let headers = ["profile-title": "First", "profile-update-interval": "2", "scope-engine": "xray",
+        let headers = ["profile-title": "First", "profile-update-interval": "2", "smart-engine": "xray",
                        "subscription-userinfo": "upload=10;download=15;total=60"]
         fetcher.answers = [
             .success(try SubscriptionHTTP.interpret(status: 200, headers: headers, body: Data(body.utf8))),

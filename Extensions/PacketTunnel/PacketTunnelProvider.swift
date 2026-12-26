@@ -55,6 +55,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     private let registry = CoreRegistry()
 
     private let session = TunnelSession()
+    private let smart = SmartSession()
     private let memoryMonitor = MemoryPressureMonitor()
 
     private let deadlines = TunnelDeadlines.standard
@@ -106,6 +107,11 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
                 return (request, try registry.makeCore(CoreIdentifier(request.coreID)))
             }
 
+            let provider = ProviderReference(self)
+            await smart.running(seconds: reference == nil ? nil : request.timerSeconds) {
+                provider.cancelTunnel(with: NSError(domain: "SmartEngine.Timer", code: 1,
+                    userInfo: [NSLocalizedDescriptionKey: "Время сессии истекло."]))
+            }
             startMemoryMonitor()
             if !(await session.isActive) {
                 // A stop won the race right after the start completed.
@@ -120,6 +126,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
                 }
             }
         } catch {
+            await smart.stop()
             // The description never contains the configuration: `CoreError`
             // and `TunnelIPCError` carry codes and bounded messages only.
             log.error("start failed: \(TunnelRunner.describe(error), privacy: .public)")
@@ -128,6 +135,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     }
 
     override func stopTunnel(with reason: NEProviderStopReason) async {
+        await smart.stop()
         log.info("stop requested, reason \(reason.rawValue)")
         memoryMonitor.stop()
         await TunnelRunner.stop(session: session, deadlines: deadlines, hooks: makeHooks())
@@ -138,6 +146,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
     private func makeHooks() -> TunnelHostHooks {
         let log = self.log
         let exitGrace = deadlines.exitGrace
+        let verifier = smart
         return TunnelHostHooks(
             applySettings: { [unowned self] plan in
                 try await self.setTunnelNetworkSettings(TunnelNetworkSettingsBuilder.makeSettings(for: plan))
@@ -156,7 +165,8 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
             },
             log: { message in
                 log.error("\(message, privacy: .public)")
-            }
+            },
+            verify: { plan, core in try await verifier.start(plan, core: core) }
         )
     }
 
@@ -341,7 +351,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
                 let groups = try await CoreDeadline.run(.statistics, timeout: deadlines.statistics) {
                     try await lifecycle.groupObservations()
                 }
-                let report = TunnelGroupReport(groups: groups.map { group in
+                var report = TunnelGroupReport(groups: groups.map { group in
                     TunnelGroupReport.Group(
                         tag: group.tag, kind: group.kind, current: group.current, pinned: group.pinned,
                         members: group.members.map {
@@ -352,9 +362,17 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
                         }
                     )
                 })
+                report.smartResult = await smart.result
                 return TunnelResponse(version: TunnelIPC.protocolVersion, id: request.id, outcome: .groups(report))
             } catch {
                 return engineFailure(error, id: request.id)
+            }
+        case .smartCheck:
+            do {
+                try await smart.check()
+                return TunnelResponse(version: TunnelIPC.protocolVersion, id: request.id, outcome: .done)
+            } catch {
+                return TunnelExchange.failure(id: request.id, .notRunning, "smart check unavailable")
             }
         case .selectMember:
             guard let lifecycle = await session.lifecycle else {
@@ -363,6 +381,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
             guard let selection = request.selection else {
                 return TunnelExchange.failure(id: request.id, .malformedRequest, "selectMember without a selection")
             }
+            await smart.manual(selection)
             do {
                 try await CoreDeadline.run(.statistics, timeout: deadlines.statistics) {
                     try await lifecycle.selectGroupMember(group: selection.group, member: selection.member)

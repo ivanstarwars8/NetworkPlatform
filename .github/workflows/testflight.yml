@@ -56,6 +56,8 @@ env:
   APP_BUNDLE_ID: com.gbnconnect.app
   XRAY_EXT_BUNDLE_ID: com.gbnconnect.app.tun
   WIDGET_BUNDLE_ID: com.gbnconnect.app.scopewidget
+  WATCH_BUNDLE_ID: com.gbnconnect.app.watchkitapp
+  WATCH_WIDGET_ID: com.gbnconnect.app.watchkitapp.complication
   MIHOMO_EXT_BUNDLE_ID: com.gbnconnect.app.mihomo
   APP_GROUP: group.com.gbnconnect.app
   BETA_GROUP: oz
@@ -99,7 +101,7 @@ jobs:
           printf '%s' "$ASC_KEY_BASE64" | base64 --decode > "$ASC_KEY_PATH"
           python3 -I Tools/scope-name.py --apply
   testflight:
-    name: Scope iOS -> internal TestFlight
+    name: Smart Engine iOS -> internal TestFlight
     if: github.repository == 'ivanstarwars8/NetworkPlatform' && github.actor == github.repository_owner && inputs.rename_draft_only != true && !inputs.inspect_build && (github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/testflight-'))
     runs-on: macos-15-intel
     timeout-minutes: 120
@@ -171,6 +173,9 @@ jobs:
           python3 -I Tools/asc.py register-bundle-id --identifier "$MIHOMO_EXT_BUNDLE_ID" --name "Scope Mihomo tunnel" --capability NETWORK_EXTENSIONS
           python3 -I Tools/asc.py register-bundle-id --identifier "$WIDGET_BUNDLE_ID" --name "Go Bull Smart Engine Widget"
 
+          python3 -I Tools/asc.py register-bundle-id --identifier "$WATCH_BUNDLE_ID" --name "Smart Engine Watch"
+          python3 -I Tools/asc.py register-bundle-id --identifier "$WATCH_WIDGET_ID" --name "Smart Engine Watch Widget"
+
       - name: App Store provisioning profiles
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
@@ -179,7 +184,7 @@ jobs:
           set -euo pipefail
           s="$RUNNER_TEMP/np-secrets"
           ids=("$APP_BUNDLE_ID" "$XRAY_EXT_BUNDLE_ID")
-          [ "${{ steps.v.outputs.flavour }}" = Dual ] && ids+=("$MIHOMO_EXT_BUNDLE_ID" "$WIDGET_BUNDLE_ID")
+          [ "${{ steps.v.outputs.flavour }}" = Dual ] && ids+=("$MIHOMO_EXT_BUNDLE_ID" "$WIDGET_BUNDLE_ID" "$WATCH_BUNDLE_ID" "$WATCH_WIDGET_ID")
           args=(); for b in "${ids[@]}"; do args+=(--bundle-id "$b"); done
           python3 -I Tools/asc.py profiles --cert-serial "$NP_CERT_SERIAL" "${args[@]}" --out "$s/profiles" | tee "$s/profiles.txt"
           for d in "$HOME/Library/MobileDevice/Provisioning Profiles" "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"; do
@@ -194,7 +199,7 @@ jobs:
             security cms -D -i "$s/profiles/$b.mobileprovision" > "$s/profile-$b.plist"
             echo "== $b profile entitlements"
             plutil -extract Entitlements xml1 -o - "$s/profile-$b.plist" | grep -E '<key>|<string>|<true/>|<false/>' | sed 's/^[[:space:]]*/  /'
-            if [[ "$b" == "$WIDGET_BUNDLE_ID" || "$b" == "$MIHOMO_EXT_BUNDLE_ID" ]]; then continue; fi
+            if [[ "$b" == "$WATCH_BUNDLE_ID" || "$b" == "$WATCH_WIDGET_ID" || "$b" == "$WIDGET_BUNDLE_ID" || "$b" == "$MIHOMO_EXT_BUNDLE_ID" ]]; then continue; fi
             python3 -I -c 'import plistlib, sys; e = plistlib.load(open(sys.argv[1], "rb")).get("Entitlements", {}); sys.exit(0 if sys.argv[2] in (e.get("com.apple.security.application-groups") or []) else 1)' "$s/profile-$b.plist" "$APP_GROUP" \
               || missing="$missing $b"
           done
@@ -207,6 +212,7 @@ jobs:
           fi
           prof() { awk -v b="$1" '$1=="PROFILE" && $2==b {sub(/^PROFILE [^ ]+ /,""); print}' "$s/profiles.txt"; }
           { echo "NP_APP_PROFILE=$(prof "$APP_BUNDLE_ID")"; echo "NP_XRAY_EXT_PROFILE=$(prof "$XRAY_EXT_BUNDLE_ID")";
+            echo "NP_WATCH_PROFILE=$(prof "$WATCH_BUNDLE_ID")"; echo "NP_WATCH_WIDGET_PROFILE=$(prof "$WATCH_WIDGET_ID")";
             echo "NP_WIDGET_PROFILE=$(prof "$WIDGET_BUNDLE_ID")"; echo "NP_MIHOMO_EXT_PROFILE=$(prof "$MIHOMO_EXT_BUNDLE_ID")"; } >> "$GITHUB_ENV"
 
       # TestFlight needs only the physical iPhone/iPad slice. Full Apple matrix caches are separate.
@@ -300,6 +306,7 @@ jobs:
             DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="Apple Distribution" \
             OTHER_CODE_SIGN_FLAGS="--keychain $NP_KEYCHAIN" \
             NP_APP_PROFILE_SPECIFIER="$NP_APP_PROFILE" NP_XRAY_EXTENSION_PROFILE_SPECIFIER="$NP_XRAY_EXT_PROFILE" \
+            NP_WATCH_PROFILE_SPECIFIER="$NP_WATCH_PROFILE" NP_WATCH_WIDGET_PROFILE_SPECIFIER="$NP_WATCH_WIDGET_PROFILE" \
             NP_WIDGET_PROFILE_SPECIFIER="${NP_WIDGET_PROFILE:-}" NP_MIHOMO_EXTENSION_PROFILE_SPECIFIER="${NP_MIHOMO_EXT_PROFILE:-}" \
             MARKETING_VERSION="${{ steps.v.outputs.version }}" CURRENT_PROJECT_VERSION="${{ steps.v.outputs.build }}" \
             archive > Logs/archive.log 2>&1
@@ -325,6 +332,8 @@ jobs:
               "provisioningProfiles": {os.environ["APP_BUNDLE_ID"]: os.environ["NP_APP_PROFILE"],
                                        os.environ["XRAY_EXT_BUNDLE_ID"]: os.environ["NP_XRAY_EXT_PROFILE"],
                                        **({os.environ["MIHOMO_EXT_BUNDLE_ID"]: os.environ["NP_MIHOMO_EXT_PROFILE"],
+                                           os.environ["WATCH_BUNDLE_ID"]: os.environ["NP_WATCH_PROFILE"],
+                                           os.environ["WATCH_WIDGET_ID"]: os.environ["NP_WATCH_WIDGET_PROFILE"],
                                            os.environ["WIDGET_BUNDLE_ID"]: os.environ["NP_WIDGET_PROFILE"]}
                                           if os.environ.get("NP_MIHOMO_EXT_PROFILE") else {})},
               "manageAppVersionAndBuildNumber": False,
