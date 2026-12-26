@@ -30,7 +30,7 @@ on:
       marketing_version:
         description: CFBundleShortVersionString of this upload
         required: true
-        default: "0.2.0"
+        default: "0.2.1"
       upload:
         description: Upload to App Store Connect (false = build, sign and verify only)
         type: boolean

@@ -41,7 +41,7 @@ xcrun simctl bootstatus "$udid" -b
 xcrun simctl install "$udid" "$app"
 xcrun simctl ui "$udid" appearance dark
 mkdir -p ../Screens
-for page in config home data settings tools; do
+for page in home settings config data tools; do
     SIMCTL_CHILD_SCOPE_PREVIEW_PAGE="$page" xcrun simctl launch --terminate-running-process "$udid" "$bundle" -AppleLanguages '(ru)' -AppleLocale ru_RU
     if [ "$page" = config ]; then
         container="$(xcrun simctl get_app_container "$udid" "$bundle" data)"
@@ -54,6 +54,10 @@ for page in config home data settings tools; do
     sleep 14
     xcrun simctl io "$udid" screenshot "../Screens/$page.png"
 done
+# Open a real custom URL via iOS. Never confirm the import or contact a remote server.
+xcrun simctl openurl "$udid" 'gobullscope://import?url=https%3A%2F%2Fexample.org%2Fsub%2Fdemo-001'
+sleep 7
+xcrun simctl io "$udid" screenshot "../Screens/provider.png"
 xcrun simctl terminate "$udid" "$bundle"
 xcrun simctl shutdown "$udid"
-test "$(shasum ../Screens/*.png | cut -d' ' -f1 | sort -u | wc -l)" -eq 5
+test "$(shasum ../Screens/*.png | cut -d' ' -f1 | sort -u | wc -l)" -eq 6
