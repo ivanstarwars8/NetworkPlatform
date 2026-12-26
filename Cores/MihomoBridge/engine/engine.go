@@ -94,6 +94,7 @@ func New() *Engine {
 }
 
 type run struct {
+	race   *raceSession // protected by engine.mu; nil outside an explicit probe
 	engine *Engine
 	config []byte
 	opts   Options
@@ -327,6 +328,7 @@ func (r *run) bringUp() (rerr *Error) {
 
 // tearDown releases what bringUp created; see the Engine comment for what can and cannot be released.
 func (r *run) tearDown() {
+	r.engine.interruptRace(true)
 	defer guard(&r.stopErr)
 	if r.idle != nil {
 		r.idle.close()

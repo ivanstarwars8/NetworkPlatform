@@ -73,6 +73,12 @@ int main(void) {
     npb_free(r);
 
     CHECK(npb_state() == 0, "initial state %d", npb_state());
+    r = npb_race("{}", 2);
+    CHECK(code_of(r) == 1, "reject malformed race request");
+    npb_free(r);
+    r = npb_cancel_race();
+    CHECK(code_of(r) == 0, "cancel while idle");
+    npb_free(r);
     CHECK(npb_tun_write((uint8_t *)"\x01\x00\x00", 3) == -11, "tun write while idle");
 
     r = npb_validate("{\"inbounds\":", 12, NULL, 0);

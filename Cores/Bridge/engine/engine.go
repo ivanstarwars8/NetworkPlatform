@@ -82,6 +82,7 @@ var testHookBringUp func()
 
 // run is one start..stop cycle.
 type run struct {
+	race   *raceSession // protected by engine.mu; nil outside an explicit probe
 	engine *Engine
 	config []byte
 	opts   Options
@@ -382,6 +383,7 @@ func (r *run) restoreEnv() {
 
 // tearDown releases everything bringUp created, in reverse order. It is called exactly once per run.
 func (r *run) tearDown() {
+	r.engine.interruptRace(true)
 	func() {
 		defer guard(&r.stopErr)
 		if r.instance != nil {

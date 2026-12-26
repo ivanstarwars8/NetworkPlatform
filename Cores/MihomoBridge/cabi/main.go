@@ -147,6 +147,26 @@ func npb_observe() *C.char {
 	return reply(obs, nil)
 }
 
+// npb_race checks up to eight named leaf members of the running group. Synchronous,
+// bounded, and does not change selection. The host checks its generation before pinning.
+//
+//export npb_race
+func npb_race(input *C.char, inputLen C.int32_t) *C.char {
+	if inputLen <= 0 || inputLen > engine.MaxRaceRequest || input == nil {
+		return reply(nil, &engine.Error{Code: engine.CodeInvalidArgument, Message: "invalid race request"})
+	}
+	result, err := eng.Race(bytesOf(input, inputLen))
+	return reply(result, err)
+}
+
+// npb_cancel_race is idempotent and can run concurrently with npb_race.
+//
+//export npb_cancel_race
+func npb_cancel_race() *C.char {
+	eng.CancelRace()
+	return reply(nil, nil)
+}
+
 // npb_select pins the member new connections of a group go to, without a restart; an empty member gives the
 // choice back to the group. See engine.Engine.Select. Added to ABI v1 (additive).
 //
