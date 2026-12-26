@@ -39,6 +39,25 @@ chmod -R u+w "$work/mihomo"
 cp "$bridge/apple/patch/memory_darwin.go" "$work/mihomo/$mem/memory_darwin.go"
 rm -f "$work/mihomo/$mem/memory_darwin_amd64.s" "$work/mihomo/$mem/memory_darwin_arm64.s"
 
+# The outbound finalizer can log concurrently with ApplyConfig changing
+# the global level. Lock reads and writes in the private module copy only.
+python3 - "$work/mihomo/log/log.go" <<'PYTHON'
+import hashlib, pathlib, sys
+p = pathlib.Path(sys.argv[1])
+if hashlib.sha256(p.read_bytes()).hexdigest() != "5ed821bf17536b7a012506baa1fe00550451c81b7f36e291799234ccdd7940df":
+    sys.exit("mihomo log.go changed; review level synchronisation before building")
+s = p.read_text()
+s = s.replace('"os"', '"os"\n\t"sync"')
+s = s.replace('level  = INFO', 'level  = INFO\n\tlevelMu sync.RWMutex')
+s = s.replace('return level', 'levelMu.RLock()\n\tdefer levelMu.RUnlock()\n\treturn level')
+s = s.replace('level = newLevel', 'levelMu.Lock()\n\tlevel = newLevel\n\tlevelMu.Unlock()')
+s = s.replace('data.LogLevel < level', 'data.LogLevel < Level()')
+if s.count('levelMu') != 5 or 'data.LogLevel < Level()' not in s:
+    sys.exit("unexpected log patch")
+p.write_text(s)
+PYTHON
+gofmt -w "$work/mihomo/log/log.go"
+
 # --- sing-tun: no SYS_RECVMSG_X / SYS_SENDMSG_X
 tun_src="$(module_dir github.com/metacubex/sing-tun)"
 raw="internal/rawfile_darwin/rawfile.go"
