@@ -173,7 +173,7 @@ struct ScopeSettingsView: View {
         case .links: ScopeLinksView()
         case .config: ScopeConfigUpdateView()
         case .modules: ScopeModulesView()
-        case .about: SettingsScreen().navigationTitle("GO BULL Scope")
+        case .about: SettingsScreen().navigationTitle("Go Bull Smart Engine")
         case .files: ScopeConfigView()
         case .shareFile: ScopeConfigSharing()
         case .simulator: RouteSimulatorScreen()
@@ -355,13 +355,17 @@ struct ScopeProbeView: View {
 }
 
 private struct ScopeWidgetView: View {
+    @AppStorage("scope.liveActivities") private var live = true
+    @AppStorage("scope.liveServerName") private var serverName = false
     @AppStorage("scope.widgetTools") private var tools = true
     var body: some View {
         Form {
             Section {
+                Toggle("Активность подключения", isOn: $live)
+                Toggle("Показывать имя сервера", isOn: $serverName).disabled(!live)
                 Toggle("Ссылка на инструменты", isOn: $tools)
             } footer: {
-                Text("Чтобы добавить виджет, удерживайте свободное место на экране «Домой». В меню редактирования выберите виджет GO BULL Scope.")
+                Text("Чтобы добавить виджет, удерживайте свободное место на экране «Домой». В меню редактирования выберите виджет Go Bull Smart Engine.")
             }
         }
         .modifier(ScopeSettingsBackground())

@@ -231,7 +231,7 @@ final class ProfileLibraryModel: ObservableObject {
             publish()
             return true
         } catch is ScopeProviderLink.Failure {
-            lastError = "Неверная ссылка провайдера. Запросите новый адрес подписки."
+            lastError = "Неверная ссылка подписки. Запросите новый адрес подписки."
         } catch let failure as ProfileImportFailure {
             importNotices = failure.notices
             lastError = "Не удалось импортировать: \(ProfileImporter.describe(failure)). Проверьте ссылку или подписку."

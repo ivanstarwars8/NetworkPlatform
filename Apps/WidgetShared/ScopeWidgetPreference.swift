@@ -2,7 +2,7 @@
 import Foundation
 import Security
 
-/// The widget can read this single preference. Its group cannot access profile data or tunnel handoffs.
+/// A separate Keychain entry stores the tools preference. Its group cannot access profile data or tunnel handoffs.
 enum ScopeWidgetPreference {
     private static var query: [String: Any]? {
         guard let group = Bundle.main.object(forInfoDictionaryKey: "ScopeWidgetGroup") as? String, !group.isEmpty else { return nil }

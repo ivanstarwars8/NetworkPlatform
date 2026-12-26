@@ -102,9 +102,9 @@ struct ScopeShell: View {
                 tab = 0
             }
         }
-        .alert("Неверная ссылка провайдера", isPresented: $invalidLink) {
+        .alert("Неверная ссылка подписки", isPresented: $invalidLink) {
             Button("Закрыть", role: .cancel) {}
-        } message: { Text("Запросите у провайдера новую ссылку на подписку.") }
+        } message: { Text("Запросите у источника новую ссылку на подписку.") }
         .onOpenURL(perform: openPage)
         #if targetEnvironment(simulator) && DEBUG
         .task {

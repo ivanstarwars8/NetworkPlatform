@@ -96,7 +96,7 @@ public struct ProfileImporter: Sendable {
     /// A subscription body → a profile with every importable link, the first one selected. Lines that could
     /// not be imported are reported, not dropped silently. `sourceURL` names the subscription; it is stored
     /// in the profile as its source and never shown in notices.
-    public func importSubscription(text: String, sourceURL: URL?, name: String? = nil) throws -> ProfileImportResult {
+    public func importSubscription(text: String, sourceURL: URL?, name: String? = nil, sourceInfo: SubscriptionSourceInfo? = nil) throws -> ProfileImportResult {
         let decoded = try SubscriptionDecoder(limits: limits).decode(text: text)
         var notices: [ProfileNotice] = []
         if decoded.encoding != .plain {
@@ -127,9 +127,12 @@ public struct ProfileImporter: Sendable {
             notices.append(ProfileNotice(.error, ProfileImporter.describe(ImportError.notASubscription)))
             throw ProfileImportFailure(notices: notices)
         }
-        let title = name ?? sourceURL?.host ?? "Subscription"
+        let info = sourceURL?.scheme?.lowercased() == "https"
+            ? (sourceInfo ?? SourceMetadata.parse(headers: [:], body: text)) : nil
+        let title = name ?? info?.title ?? sourceURL?.host ?? "Subscription"
         let source: ProfileSource = sourceURL.map { .subscription(url: $0.absoluteString) } ?? .manual
-        let profile = Profile(name: title, source: source, outbounds: outbounds, selectedTag: outbounds[0].tag)
+        var profile = Profile(name: title, source: source, outbounds: outbounds, selectedTag: outbounds[0].tag)
+        profile.sourceInfo = info
         notices.insert(ProfileNotice(.info, "Imported \(outbounds.count) server(s)"), at: 0)
         return ProfileImportResult(profile: profile, notices: notices)
     }

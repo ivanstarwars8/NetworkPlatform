@@ -285,13 +285,17 @@ struct TunnelStartRequest: Equatable, Sendable {
     /// The member a group starts with when it is not the group's own choice: the extension pins it right
     /// after the engine starts, before the start is reported as done. `nil`: the group chooses.
     var groupSelection: TunnelGroupSelection?
+    var smartCheck: SmartCheckPlan?
+    var timerSeconds: Int?
 
-    init(coreID: String, format: String, configuration: Data, network: TunnelNetworkPlan, groupSelection: TunnelGroupSelection? = nil) {
+    init(coreID: String, format: String, configuration: Data, network: TunnelNetworkPlan, groupSelection: TunnelGroupSelection? = nil, smartCheck: SmartCheckPlan? = nil, timerSeconds: Int? = nil) {
         self.coreID = coreID
         self.format = format
         self.configuration = configuration
         self.network = network
         self.groupSelection = groupSelection
+        self.smartCheck = smartCheck
+        self.timerSeconds = timerSeconds
     }
 }
 
@@ -308,6 +312,7 @@ struct TunnelRequest: Codable, Equatable, Sendable {
         /// Pin a member of a group (or give the choice back to it) without restarting the tunnel;
         /// `selection` says which.
         case selectMember
+        case smartCheck
         /// The newest connections the engine tracks (engines with `CoreFeature.connectionList`).
         case connections
         /// Engine diagnostics: versions, Go runtime memory, goroutines, uptime, recent errors
@@ -461,6 +466,7 @@ struct TunnelGroupReport: Codable, Equatable, Sendable {
     }
 
     var groups: [Group]
+    var smartResult: SmartCheckResult? = nil
 }
 
 /// What the engine diagnostics screen shows. Numbers come from the bridge (`npb_version`, `npb_health`,
@@ -654,5 +660,107 @@ enum TunnelExchange {
         }
         let fallback = failure(id: response.id, .messageTooLarge, "reply exceeds \(TunnelIPC.maximumMessageBytes) bytes")
         return try? JSONEncoder().encode(fallback)
+    }
+}
+
+/// Only an explicitly approved endpoint and opaque engine tags cross the start boundary.
+struct SmartCheckPlan: Codable, Equatable, Sendable {
+    struct Member: Codable, Equatable, Sendable {
+        var tag: String
+        var key: String
+    }
+    var group: String
+    var url: String
+    var members: [Member]
+    var automaticMember: String?
+    var recheck: Bool
+    var economical: Bool
+
+    static func allowed(_ address: String) -> Bool {
+        guard address.utf8.count <= 1024, address.lowercased().hasPrefix("https://"),
+              let url = URL(string: address), url.absoluteString == address,
+              url.user == nil, url.password == nil, url.query == nil, url.fragment == nil,
+              url.port == nil || url.port == 443, let host = url.host?.lowercased(),
+              !host.hasSuffix(".local"), !host.hasSuffix(".localhost"), !host.hasSuffix(".internal"),
+              host.contains("."), let last = host.split(separator: ".").last,
+              last.allSatisfy({ $0.isASCII && $0.isLetter }), last.count >= 2,
+              host.split(separator: ".", omittingEmptySubsequences: false).allSatisfy({ part in
+                  !part.isEmpty && part.count <= 63 && part.first != "-" && part.last != "-"
+                      && part.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-") }
+              }) else { return false }
+        return true
+    }
+
+    func validate() throws {
+        guard Self.allowed(url), (1...48).contains(members.count),
+              Set(members.map(\.tag)).count == members.count,
+              members.allSatisfy({ !$0.tag.isEmpty && $0.tag.utf8.count <= 128 &&
+                  $0.key.count == 32 && $0.key.allSatisfy(\.isHexDigit) }) else {
+            throw TunnelIPCError(.malformedRequest, "invalid smart check plan")
+        }
+        try TunnelGroupSelection(group: group, member: nil).validate()
+    }
+}
+
+struct SmartCheckResult: Codable, Equatable, Sendable {
+    struct Sample: Codable, Equatable, Sendable {
+        var tag: String
+        var status: String
+        var failure: String
+        var reason: String
+        var ttfbMs: Int
+        var elapsedMs: Int
+        var bytes: Int
+        var ms16: Int
+        var ms32: Int
+        var ms64: Int
+    }
+    var winner: String
+    var elapsedMs: Int
+    var members: [Sample]
+    var checkedAt: Date?
+    var network: String?
+    var verified: Bool {
+        !winner.isEmpty && elapsedMs >= 0 && elapsedMs <= 3000 &&
+        members.contains { $0.tag == winner && $0.status == "ready" && $0.bytes == 65536 }
+    }
+}
+
+/// Persist only bounded prior observations. A prior never promotes an untested server to ready.
+struct SmartPrior: Codable, Sendable {
+    var lastSuccess: Date?
+    var updated: Date
+    var consecutive = 0
+    var cooldown: Date?
+    var latency = 0
+    var ttfb = 0
+    var successes = 0
+    var attempts = 0
+
+    mutating func record(_ sample: SmartCheckResult.Sample, at date: Date) {
+        guard sample.status != "cancelled", sample.status != "skipped" else { return }
+        updated = date
+        if attempts >= 20 { attempts /= 2; successes /= 2 }
+        attempts += 1
+        if sample.status == "ready", sample.bytes == 65536 {
+            lastSuccess = date
+            successes += 1
+            consecutive = 0
+            cooldown = nil
+            latency = latency == 0 ? sample.elapsedMs : (latency * 3 + sample.elapsedMs) / 4
+            ttfb = ttfb == 0 ? sample.ttfbMs : (ttfb * 3 + sample.ttfbMs) / 4
+        } else {
+            consecutive = min(8, consecutive + 1)
+            let delay = sample.failure == "hard" ? 300.0 : min(60, 5 * pow(2, Double(consecutive - 1)))
+            cooldown = date.addingTimeInterval(delay)
+        }
+    }
+
+    func score(at date: Date) -> Double {
+        guard date.timeIntervalSince(updated) < 86400 else { return 0 }
+        let fresh = lastSuccess.map { date.timeIntervalSince($0) < 120 } ?? false
+        let ratio = Double(successes + 1) / Double(attempts + 2)
+        return ratio * 80 + (fresh ? 20 : 0) - Double(latency + ttfb) / 180
+            - ((cooldown ?? .distantPast) > date ? 160 : 0) - Double(consecutive * 7)
     }
 }

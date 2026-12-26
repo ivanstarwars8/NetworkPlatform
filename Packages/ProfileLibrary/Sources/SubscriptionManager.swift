@@ -131,10 +131,10 @@ public final class SubscriptionManager {
         } catch {
             throw SubscriptionHTTP.Failure("ошибка загрузки (\(type(of: error)))")
         }
-        guard case let .body(text, entityTag, lastModified) = result else {
+        guard case let .body(text, entityTag, lastModified, info) = result else {
             throw SubscriptionHTTP.Failure("сервер ответил 304 на первый запрос")
         }
-        let imported = try importer.importSubscription(text: text, sourceURL: url)
+        let imported = try importer.importSubscription(text: text, sourceURL: url, sourceInfo: info)
         let stored = try profiles.add(policy.applyingNames(to: imported.profile, in: profiles.profiles))
         var record = SubscriptionRecord(profileID: stored.id, interval: interval)
         record.entityTag = entityTag
@@ -163,14 +163,22 @@ public final class SubscriptionManager {
         do {
             let result = try await fetcher.fetch(url, headers: SubscriptionHTTP.requestHeaders(for: record))
             switch result {
+            case let .counters(info):
+                if url.scheme?.lowercased() == "https",
+                   var current = profiles.profiles.first(where: { $0.id == id }) {
+                    let old = current.sourceInfo ?? SubscriptionSourceInfo(fields: [:])
+                    current.sourceInfo = old.updatingCounters(from: info)
+                    if current.sourceInfo != old { try profiles.replace(current) }
+                }
+                outcome = .notModified
             case .notModified:
                 outcome = .notModified
-            case let .body(text, entityTag, lastModified):
+            case let .body(text, entityTag, lastModified, info):
                 // The profile may have changed while the download ran (the user renamed a server).
                 guard let current = profiles.profiles.first(where: { $0.id == id }) else {
                     return .failed("профиль удалён")
                 }
-                let fresh = try importer.importSubscription(text: text, sourceURL: url)
+                let fresh = try importer.importSubscription(text: text, sourceURL: url, sourceInfo: info)
                 let merged = SubscriptionMerger.merge(stored: current, fresh: fresh.profile, edits: record.edits)
                 guard !merged.profile.outbounds.isEmpty else {
                     throw SubscriptionHTTP.Failure("в подписке не осталось видимых серверов")

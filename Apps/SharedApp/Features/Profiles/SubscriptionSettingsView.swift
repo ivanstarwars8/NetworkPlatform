@@ -17,6 +17,9 @@ struct SubscriptionSettingsView: View {
     var body: some View {
         if let profile = library.profile(profileID), let record = library.subscriptionRecords[profileID] {
             List {
+                #if os(iOS)
+                NavigationLink("Сведения об источнике") { ScopeSourceView(profileID: profileID) }
+                #endif
                 Section {
                     if let host = SubscriptionManager.url(of: profile)?.host {
                         ValueRow("Сервер подписки", value: host, technical: true).bykRow()
@@ -36,7 +39,7 @@ struct SubscriptionSettingsView: View {
 
                 Section {
                     Picker(selection: intervalBinding(record)) {
-                        ForEach(SubscriptionInterval.allCases, id: \.self) { interval in
+                        ForEach(SubscriptionInterval.options(including: record.interval), id: \.self) { interval in
                             Text(interval.title).tag(interval)
                         }
                     } label: {

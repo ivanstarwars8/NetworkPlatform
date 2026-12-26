@@ -42,6 +42,8 @@ public struct Profile: Codable, Hashable, Sendable {
     public var schemaVersion: Int
     public var name: String
     public var source: ProfileSource
+    /// Untrusted, presentation-only subscription information. Absent in older profile files.
+    public var sourceInfo: SubscriptionSourceInfo?
     public var outbounds: [Outbound]
     public var groups: [OutboundGroup]
     /// Tag of the outbound or group traffic goes to.

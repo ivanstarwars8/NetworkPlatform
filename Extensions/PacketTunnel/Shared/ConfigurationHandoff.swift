@@ -183,6 +183,8 @@ enum TunnelStartContainer {
         var network: TunnelNetworkPlan
         /// Absent in hand-offs written before the field existed.
         var groupSelection: TunnelGroupSelection?
+        var smartCheck: SmartCheckPlan?
+        var timerSeconds: Int?
     }
 
     static func encode(_ request: TunnelStartRequest) throws -> Data {
@@ -197,8 +199,10 @@ enum TunnelStartContainer {
         }
         try request.network.validate()
         try request.groupSelection?.validate()
+        try request.smartCheck?.validate()
         let header = Header(
-            coreID: request.coreID, format: request.format, network: request.network, groupSelection: request.groupSelection
+            coreID: request.coreID, format: request.format, network: request.network, groupSelection: request.groupSelection,
+            smartCheck: request.smartCheck, timerSeconds: request.timerSeconds
         )
         guard let headerData = try? JSONEncoder().encode(header), headerData.count <= maximumHeaderBytes else {
             throw TunnelIPCError(.handoffTooLarge, "start request header exceeds \(maximumHeaderBytes) bytes")
@@ -258,6 +262,7 @@ enum TunnelStartContainer {
         try header.network.validate()
         do {
             try header.groupSelection?.validate()
+            try header.smartCheck?.validate()
         } catch {
             throw corrupt("start request carries an invalid group selection")
         }
@@ -266,7 +271,7 @@ enum TunnelStartContainer {
             format: header.format,
             configuration: configuration,
             network: header.network,
-            groupSelection: header.groupSelection
+            groupSelection: header.groupSelection, smartCheck: header.smartCheck, timerSeconds: header.timerSeconds
         )
     }
 }

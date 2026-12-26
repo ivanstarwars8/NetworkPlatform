@@ -82,6 +82,7 @@ final class TunnelController: ObservableObject {
     let catalog = TunnelEngineCatalog.thisBuild
 
     private var manager: NETunnelProviderManager?
+    var scopeConnectedSince: Date? { manager?.connection.connectedDate }
     private var statusObserver: NotificationObservation?
     private var nextRequestID: UInt64 = 1
     private var queryInFlight = false
@@ -141,11 +142,11 @@ final class TunnelController: ObservableObject {
         let proto = NETunnelProviderProtocol()
         proto.providerBundleIdentifier = provider
         // Required by the system and shown in Settings; not used for routing.
-        proto.serverAddress = "GO BULL Scope"
+        proto.serverAddress = "Go Bull Smart Engine"
 
         let newManager = NETunnelProviderManager()
         newManager.protocolConfiguration = proto
-        newManager.localizedDescription = "GO BULL Scope"
+        newManager.localizedDescription = "Go Bull Smart Engine"
         newManager.isEnabled = true
         // One permission prompt for everything: options and rules go into the first save. On-demand stays off
         // until the first manual connection succeeds (the extension has no snapshot to start from before that).
@@ -249,13 +250,13 @@ final class TunnelController: ObservableObject {
             lastError = "В этой сборке нет расширения для движка \(coreID)."
             return false
         }
-        if proto.providerBundleIdentifier == provider && manager.localizedDescription == "GO BULL Scope" { return true }
+        if proto.providerBundleIdentifier == provider && manager.localizedDescription == "Go Bull Smart Engine" { return true }
         guard status == .disconnected || status == .invalid else {
             lastError = "Отключитесь, чтобы перейти на движок \(coreID)."
             return false
         }
-        manager.localizedDescription = "GO BULL Scope"
-        proto.serverAddress = "GO BULL Scope"
+        manager.localizedDescription = "Go Bull Smart Engine"
+        proto.serverAddress = "Go Bull Smart Engine"
         proto.providerBundleIdentifier = provider
         manager.protocolConfiguration = proto
         do {

@@ -14,7 +14,7 @@ struct MenuBarLabel: View {
     var body: some View {
         if let image = MenuBarLabel.image(fill: phase.hornFill) {
             Image(nsImage: image)
-                .accessibilityLabel(Text("GO BULL Scope: \(phase.stateWord)"))
+                .accessibilityLabel(Text("Go Bull Smart Engine: \(phase.stateWord)"))
         } else {
             Image(systemName: phase == .connected ? "network.badge.shield.half.filled" : "network")
         }
@@ -78,7 +78,7 @@ struct MenuBarContent: View {
         }
 
         Divider()
-        Button("Открыть окно «GO BULL Scope»") {
+        Button("Открыть окно «Go Bull Smart Engine»") {
             openWindow(id: RootView.windowID)
             NSApp.activate(ignoringOtherApps: true)
         }

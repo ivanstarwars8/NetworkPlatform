@@ -35,10 +35,10 @@ enum TunnelIntentActions {
         await tunnel.refresh()
         if tunnel.phase == .connected { return "Уже подключено." }
         guard tunnel.isInstalled else {
-            throw TunnelIntentError(message: "Туннель ещё не настроен. Откройте «GO BULL Scope» и подключитесь один раз — система попросит разрешение.")
+            throw TunnelIntentError(message: "Туннель ещё не настроен. Откройте «Go Bull Smart Engine» и подключитесь один раз — система попросит разрешение.")
         }
         if let blocker = library.connectBlocker {
-            throw TunnelIntentError(message: "\(blocker) Это делается в приложении «GO BULL Scope».")
+            throw TunnelIntentError(message: "\(blocker) Это делается в приложении «Go Bull Smart Engine».")
         }
         await tunnel.connect(using: library)
         if let error = library.lastError ?? tunnel.lastError {
@@ -103,7 +103,7 @@ enum TunnelIntentActions {
         case (.disconnected, .disconnected), (.disconnected, .notConfigured): return "Отключено."
         case (.connected, .disconnected):
             let reason = tunnel.lastDisconnectError.map { " \($0)" } ?? ""
-            return "Не подключилось.\(reason) Откройте «GO BULL Scope», чтобы увидеть подробности."
+            return "Не подключилось.\(reason) Откройте «Go Bull Smart Engine», чтобы увидеть подробности."
         default:
             return "\(tunnel.phase.stateWord)… Состояние ещё меняется."
         }
@@ -112,12 +112,19 @@ enum TunnelIntentActions {
 
 struct ConnectTunnelIntent: AppIntent {
     static let title: LocalizedStringResource = "Подключить"
-    static let description = IntentDescription("Подключает туннель с выбранным в «GO BULL Scope» профилем.")
+    static let description = IntentDescription("Подключает туннель с выбранным в «Go Bull Smart Engine» профилем.")
     static let openAppWhenRun = false
+    #if os(iOS)
+    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresLocalDeviceAuthentication
+    #endif
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
+        #if os(iOS)
+        .result(dialog: IntentDialog(stringLiteral: try await ScopeSurfaceCoordinator.run(.connect)))
+        #else
         .result(dialog: IntentDialog(stringLiteral: try await TunnelIntentActions.connect()))
+        #endif
     }
 }
 
@@ -125,10 +132,17 @@ struct DisconnectTunnelIntent: AppIntent {
     static let title: LocalizedStringResource = "Отключить"
     static let description = IntentDescription("Отключает туннель. Автоподключение приостанавливается до следующего подключения.")
     static let openAppWhenRun = false
+    #if os(iOS)
+    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresLocalDeviceAuthentication
+    #endif
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
+        #if os(iOS)
+        .result(dialog: IntentDialog(stringLiteral: try await ScopeSurfaceCoordinator.run(.disconnect)))
+        #else
         .result(dialog: IntentDialog(stringLiteral: try await TunnelIntentActions.disconnect()))
+        #endif
     }
 }
 
@@ -136,10 +150,17 @@ struct ToggleTunnelIntent: AppIntent {
     static let title: LocalizedStringResource = "Переключить подключение"
     static let description = IntentDescription("Подключает, если туннель отключён, и отключает, если подключён.")
     static let openAppWhenRun = false
+    #if os(iOS)
+    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresLocalDeviceAuthentication
+    #endif
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
+        #if os(iOS)
+        .result(dialog: IntentDialog(stringLiteral: try await ScopeSurfaceCoordinator.run(.power)))
+        #else
         .result(dialog: IntentDialog(stringLiteral: try await TunnelIntentActions.toggle()))
+        #endif
     }
 }
 
@@ -147,6 +168,9 @@ struct SelectProfileIntent: AppIntent {
     static let title: LocalizedStringResource = "Выбрать профиль"
     static let description = IntentDescription("Выбирает профиль. Если туннель работает, он переподключается с новым профилем.")
     static let openAppWhenRun = false
+    #if os(iOS)
+    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresLocalDeviceAuthentication
+    #endif
 
     @Parameter(title: "Профиль")
     var profile: ProfileEntity
@@ -163,12 +187,19 @@ struct SelectProfileIntent: AppIntent {
 
 struct TunnelStatusIntent: AppIntent {
     static let title: LocalizedStringResource = "Состояние подключения"
-    static let description = IntentDescription("Сообщает, подключён ли туннель, какой профиль выбран и включено ли автоподключение.")
+    static let description = IntentDescription("Проверяет состояние подключения в системе.")
     static let openAppWhenRun = false
+    #if os(iOS)
+    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresLocalDeviceAuthentication
+    #endif
 
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
+        #if os(iOS)
+        let text = try await ScopeSurfaceCoordinator.run(.status)
+        #else
         let text = await TunnelIntentActions.statusText()
+        #endif
         return .result(value: text, dialog: IntentDialog(stringLiteral: text))
     }
 }
@@ -202,6 +233,12 @@ struct ProfileEntityQuery: EntityQuery {
     }
 }
 
+#if os(iOS)
+extension ConnectTunnelIntent: LiveActivityIntent {}
+extension ToggleTunnelIntent: LiveActivityIntent {}
+extension DisconnectTunnelIntent: LiveActivityIntent {}
+#endif
+
 /// Phrases for Siri and the actions shown in Shortcuts without setup.
 struct BykShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
@@ -217,6 +254,38 @@ struct BykShortcuts: AppShortcutsProvider {
             shortTitle: "Отключить",
             systemImageName: "power.dotted"
         )
+        AppShortcut(
+            intent: ToggleTunnelIntent(),
+            phrases: ["Переключить \(.applicationName)"],
+            shortTitle: "Переключить",
+            systemImageName: "power.circle"
+        )
+        #if os(iOS)
+        AppShortcut(
+            intent: ScopeAutomaticIntent(),
+            phrases: ["Автовыбор в \(.applicationName)"],
+            shortTitle: "Автовыбор",
+            systemImageName: "wand.and.stars"
+        )
+        AppShortcut(
+            intent: ScopeServerIntent(),
+            phrases: ["Выбрать сервер в \(.applicationName)"],
+            shortTitle: "Выбрать сервер",
+            systemImageName: "server.rack"
+        )
+        AppShortcut(
+            intent: ScopeCountryIntent(),
+            phrases: ["Выбрать страну в \(.applicationName)"],
+            shortTitle: "Выбрать страну",
+            systemImageName: "globe"
+        )
+        AppShortcut(
+            intent: ScopeFavoriteIntent(),
+            phrases: ["Избранное в \(.applicationName)"],
+            shortTitle: "Избранное",
+            systemImageName: "star"
+        )
+        #endif
         AppShortcut(
             intent: TunnelStatusIntent(),
             phrases: ["Состояние \(.applicationName)"],

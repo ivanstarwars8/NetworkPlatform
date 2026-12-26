@@ -79,7 +79,7 @@ struct ScopeTiles: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 0) {
-                Text(verbatim: "GO BULL SCOPE")
+                Text(verbatim: "GO BULL SMART ENGINE")
                     .font(.subheadline.weight(.semibold)).tracking(1.7)
                 Spacer(minLength: 4)
                 Button { scan = true } label: {

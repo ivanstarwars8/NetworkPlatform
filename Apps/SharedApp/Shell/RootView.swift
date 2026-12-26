@@ -151,7 +151,7 @@ struct SidebarShell: View {
                     }
                 }
             }
-            .navigationTitle("GO BULL Scope")
+            .navigationTitle("Go Bull Smart Engine")
             #if os(macOS)
             .navigationSplitViewColumnWidth(min: 200, ideal: 220)
             #endif

@@ -12,7 +12,7 @@ enum ScopeReminder {
         center.removePendingNotificationRequests(withIdentifiers: [id])
         guard enabled && connected else { return }
         let content = UNMutableNotificationContent()
-        content.title = "GO BULL Scope"
+        content.title = "Go Bull Smart Engine"
         let language = UserDefaults.standard.string(forKey: "scope.language") ?? "ru"
         let bundle = Bundle.main.url(forResource: language, withExtension: "lproj").flatMap { Bundle(url: $0) } ?? .main
         content.body = bundle.localizedString(forKey: "Прошёл час после подключения. Проверьте, нужен ли ещё туннель.", value: nil, table: nil)

@@ -101,7 +101,7 @@ struct ConnectionScreen: View {
         #if os(iOS)
         .listStyle(.plain)
         .navigationDestination(item: $tilePage) { $0.destination }
-        .navigationTitle("GO BULL Scope")
+        .navigationTitle("Go Bull Smart Engine")
         .toolbar(.hidden, for: .navigationBar)
         .sheet(isPresented: $scan, onDismiss: { confirmQR = !pendingQR.isEmpty }) {
             ScopeQRScanner { pendingQR = $0 }

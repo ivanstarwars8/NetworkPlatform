@@ -25,6 +25,7 @@ struct NetworkPlatformApp: App {
     init() {
         #if os(iOS)
         UserDefaults.standard.register(defaults: ["experienceLevel": "pro", "scope.haptics": true, "scope.clipboard": true])
+        ScopeSurfaceCoordinator.install()
         #endif
         AppearanceSetup.apply()
     }

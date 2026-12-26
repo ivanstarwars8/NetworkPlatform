@@ -189,8 +189,8 @@ struct AnalyzerScreen: View {
                 #if !os(tvOS)
                 ShareLink(
                     item: text,
-                    subject: Text("Диагностика «GO BULL Scope»"),
-                    preview: SharePreview("Диагностика «GO BULL Scope»")
+                    subject: Text("Диагностика «Go Bull Smart Engine»"),
+                    preview: SharePreview("Диагностика «Go Bull Smart Engine»")
                 ) {
                     Label("Поделиться диагностикой", systemImage: "square.and.arrow.up")
                 }

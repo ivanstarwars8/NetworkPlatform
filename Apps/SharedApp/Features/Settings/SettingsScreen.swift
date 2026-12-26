@@ -55,7 +55,7 @@ struct SettingsScreen: View {
                 ValueRow("Движки в сборке", value: library.availableEngines.map(SettingsScreen.engineName).joined(separator: ", "))
                 #if os(iOS)
                 Link(destination: ScopeSetting.providerGuide) {
-                    Label("Руководство для провайдеров", systemImage: "book")
+                    Label("Для интеграторов", systemImage: "book")
                 }
                 .bykRow()
                 #endif

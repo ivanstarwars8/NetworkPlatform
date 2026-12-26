@@ -48,6 +48,7 @@ struct TunnelHostHooks {
     var engineWedged: () -> Void
     /// Receives codes and bounded messages, never configuration data.
     var log: (String) -> Void
+    var verify: ((SmartCheckPlan, CoreLifecycle) async throws -> Void)? = nil
 }
 
 /// The mutable state of one tunnel process. An actor, because the provider's
@@ -226,6 +227,13 @@ enum TunnelRunner {
         )
         let options = CoreStartOptions(tunnelFileDescriptor: nil, mtu: request.network.mtu, memoryLimitBytes: nil)
         try await lifecycle.start(configuration, options: options, timeout: deadlines.engineStart)
+        if let plan = request.smartCheck, request.groupSelection == nil {
+            guard let verify = hooks.verify else { throw TunnelIPCError(.noConfiguration, "smart check unavailable") }
+            try plan.validate()
+            try await session.checkpoint(generation: generation)
+            try await verify(plan, lifecycle)
+            try await session.checkpoint(generation: generation)
+        }
         if let selection = request.groupSelection {
             // The user's server, pinned before the start completes. A failure fails the start: running on
             // another server than the one chosen would be a silent change of route.

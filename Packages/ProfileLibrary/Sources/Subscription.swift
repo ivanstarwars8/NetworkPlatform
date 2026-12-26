@@ -5,12 +5,35 @@ import Foundation
 /// How often a subscription is refreshed without the user asking. The app refreshes when it starts and the
 /// last update is older than the interval, and (iOS) asks the system for a background refresh at that time;
 /// there is no polling loop.
-public enum SubscriptionInterval: Int, CaseIterable, Codable, Hashable, Sendable {
-    case manual = 0
-    case sixHours = 21_600
-    case twelveHours = 43_200
-    case day = 86_400
+public struct SubscriptionInterval: RawRepresentable, CaseIterable, Codable, Hashable, Sendable {
+    public let rawValue: Int
+    public init?(rawValue: Int) {
+        guard (0...604_800).contains(rawValue), rawValue % 3600 == 0 else { return nil }
+        self.rawValue = rawValue
+    }
 
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        guard let interval = Self(rawValue: try container.decode(Int.self)) else {
+            throw DecodingError.dataCorruptedError(in: container, debugDescription: "Invalid refresh interval")
+        }
+        self = interval
+    }
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(rawValue)
+    }
+
+    /// Keep the integer representation of existing records. A non-preset is
+    /// available only after the user accepts a source suggestion.
+    public static let manual = SubscriptionInterval(rawValue: 0)!
+    public static let sixHours = SubscriptionInterval(rawValue: 21_600)!
+    public static let twelveHours = SubscriptionInterval(rawValue: 43_200)!
+    public static let day = SubscriptionInterval(rawValue: 86_400)!
+    public static let allCases: [SubscriptionInterval] = [.manual, .sixHours, .twelveHours, .day]
+    public static func options(including current: SubscriptionInterval) -> [SubscriptionInterval] {
+        allCases.contains(current) ? allCases : (allCases + [current]).sorted { $0.rawValue < $1.rawValue }
+    }
     public var seconds: TimeInterval? { self == .manual ? nil : TimeInterval(rawValue) }
 
     public var title: String {
@@ -19,6 +42,7 @@ public enum SubscriptionInterval: Int, CaseIterable, Codable, Hashable, Sendable
         case .sixHours: return "Каждые 6 часов"
         case .twelveHours: return "Каждые 12 часов"
         case .day: return "Раз в сутки"
+        default: return "Интервал — \(rawValue / 3600) ч"
         }
     }
 }
@@ -128,7 +152,8 @@ public enum SubscriptionHTTP {
 
     /// What a download produced.
     public enum Result: Equatable, Sendable {
-        case body(String, entityTag: String?, lastModified: String?)
+        case body(String, entityTag: String?, lastModified: String?, sourceInfo: SubscriptionSourceInfo? = nil)
+        case counters(SubscriptionSourceInfo)
         case notModified
     }
 
@@ -144,7 +169,13 @@ public enum SubscriptionHTTP {
     /// Interprets an answer. `headers` names are matched case-insensitively. `body` may be cut at the limit
     /// by the caller; `declaredLength` is the Content-Length when known.
     public static func interpret(status: Int, headers: [String: String], body: Data, declaredLength: Int64? = nil) throws -> Result {
-        if status == 304 { return .notModified }
+        if status == 304 {
+            if let info = SourceMetadata.parse(headers: headers),
+               info.hasCounters {
+                return .counters(info)
+            }
+            return .notModified
+        }
         guard (200..<300).contains(status) else {
             throw Failure("сервер ответил HTTP \(status)")
         }
@@ -161,9 +192,12 @@ public enum SubscriptionHTTP {
             throw Failure("ответ не текст UTF-8")
         }
         func header(_ name: String) -> String? {
-            headers.first { $0.key.caseInsensitiveCompare(name) == .orderedSame }?.value
+            guard let value = headers.first(where: { $0.key.caseInsensitiveCompare(name) == .orderedSame })?.value,
+                  value.utf8.count <= 1024, value.rangeOfCharacter(from: .controlCharacters) == nil else { return nil }
+            return value
         }
-        return .body(text, entityTag: header("ETag"), lastModified: header("Last-Modified"))
+        return .body(text, entityTag: header("ETag"), lastModified: header("Last-Modified"),
+                     sourceInfo: SourceMetadata.parse(headers: headers, body: text))
     }
 }
 

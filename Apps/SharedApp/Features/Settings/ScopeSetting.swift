@@ -167,9 +167,9 @@ struct ScopeSetting: Identifiable, Sendable {
 
         .init(.about, .service, "info.circle", "О программе", "Версия, движки и лицензии.",
               "version build about license fonts программа приложение сборка шрифты"),
-        .init(.provider, .service, "book", "Руководство для провайдеров",
+        .init(.provider, .service, "book", "Для интеграторов",
               "Открыть документацию на GitHub.",
-              "providers guide docs github setup instructions link subscription провайдер настройка подписки инструкция справка интеграция", searchOnly: true),
+              "providers guide docs github setup instructions link subscription источник настройка подписки инструкция справка интеграция", searchOnly: true),
         .init(.reset, .service, "arrow.counterclockwise", "Сбросить настройки", "Профили и файлы сохранятся.",
               "reset restore default settings all заводские вернуть сброс по умолчанию все настройки"),
 

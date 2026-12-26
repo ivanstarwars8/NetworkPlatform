@@ -64,6 +64,12 @@ public enum SubscriptionMerger {
         }
 
         var profile = stored
+        // Preserve a local rename. Refresh the title only if the previous source
+        // still supplied the visible name (including the initial host fallback).
+        if let url = SubscriptionManager.url(of: stored), stored.name == (stored.sourceInfo?.title ?? url.host) {
+            profile.name = fresh.name
+        }
+        profile.sourceInfo = fresh.sourceInfo
         profile.outbounds = merged
         profile.groups = []
         if let selected = stored.selectedTag, merged.contains(where: { $0.tag == selected }) {
