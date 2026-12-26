@@ -21,6 +21,10 @@ on:
     paths: *paths
   workflow_dispatch:
     inputs:
+      simulator:
+        description: Launch the app shell on a fresh iPhone simulator
+        type: boolean
+        default: false
       ui_only:
         description: Check only the iOS app and widget
         type: boolean
@@ -34,8 +38,20 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  simulator:
+    if: inputs.simulator
+    runs-on: macos-15-intel
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: Tools/scope-simulator.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Scope-Screens
+          path: Screens/*.png
+          retention-days: 3
   ios-ui:
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' && inputs.simulator != true
     name: iOS app and widget typecheck
     runs-on: macos-15-intel
     timeout-minutes: 20

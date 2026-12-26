@@ -1,0 +1,52 @@
+#!/bin/bash
+# Smoke test of the actual SwiftUI app on an empty simulator, without provider
+# extensions. No profiles, signing identities or credentials are provisioned.
+set -euo pipefail
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+x="$(ls -d /Applications/Xcode_26*.app | grep -vi beta | sort -V | tail -1)"
+export DEVELOPER_DIR="$x/Contents/Developer"
+xcodebuild -version
+xcrun simctl list devices available
+udid=$(xcrun simctl list devices available -j | python3 -c '
+import json,sys
+data=json.load(sys.stdin)["devices"]
+for family in sorted(data.keys(), reverse=True):
+    if ".iOS-" not in family: continue
+    devices=[d for d in data[family] if d["name"].startswith("iPhone")]
+    if devices:
+        print(next((d["udid"] for d in devices if d["name"].endswith(" Pro")), devices[0]["udid"]))
+        break')
+test -n "$udid"
+xcrun simctl boot "$udid"
+curl -fsSL -o "$tmp/generator.zip" https://github.com/yonaskolb/XcodeGen/releases/download/2.44.1/xcodegen.zip
+unzip -q "$tmp/generator.zip" -d "$tmp"
+# Isolate the interface for the simulator. No application source changes.
+cd Apps
+ruby -ryaml -rjson -e '
+s=YAML.load_file("project.yml")
+s["targets"].select! { |k,_| k=="AppDual" }
+s["targets"]["AppDual"]["dependencies"]=[]
+s["schemes"].select! { |k,_| k=="NetworkPlatform-Dual-iOS" }
+File.write("sim.json",JSON.generate(s))'
+"$tmp/xcodegen/bin/xcodegen" generate --spec sim.json
+xcodebuild -project NetworkPlatform.xcodeproj -scheme NetworkPlatform-Dual-iOS \
+    -configuration Debug-Dual -destination "id=$udid" -derivedDataPath "$tmp/dd" \
+    CODE_SIGNING_ALLOWED=NO ONLY_ACTIVE_ARCH=YES build > "$tmp/build.log" 2>&1 || {
+    grep -m 18 -E 'error:|failed' "$tmp/build.log"; exit 1
+}
+app="$tmp/dd/Build/Products/Debug-Dual-iphonesimulator/NetworkPlatform.app"
+bundle="$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")"
+xcrun simctl bootstatus "$udid" -b
+xcrun simctl install "$udid" "$app"
+xcrun simctl ui "$udid" appearance dark
+xcrun simctl launch "$udid" "$bundle" -AppleLanguages '(ru)' -AppleLocale ru_RU
+mkdir -p ../Screens
+sleep 8
+for page in home config data settings tools; do
+    xcrun simctl openurl "$udid" "gobullscope://$page"
+    sleep 3
+    xcrun simctl io "$udid" screenshot "../Screens/$page.png"
+done
+xcrun simctl terminate "$udid" "$bundle"
+xcrun simctl shutdown "$udid"
