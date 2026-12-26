@@ -339,5 +339,5 @@ targets:
       - target: PacketTunnelMihomo_${platform}
         embed: true
       - target: ScopeWidget
-        platformFilter: iOS
+        platforms: [iOS]
         embed: true

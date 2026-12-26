@@ -9,7 +9,7 @@ public enum RuleTarget: String, Codable, Hashable, Sendable, CaseIterable {
 
     public var title: String {
         switch self {
-        case .tunnel: return "Через VPN"
+        case .tunnel: return "Через туннель"
         case .direct: return "Напрямую"
         case .block: return "Блокировать"
         }
@@ -30,7 +30,7 @@ public enum RoutingPreset: String, Codable, Hashable, Sendable, CaseIterable {
 
     public var title: String {
         switch self {
-        case .everything: return "Всё через VPN"
+        case .everything: return "Всё через туннель"
         case .russiaDirect: return "Российские сайты напрямую"
         case .blockedOnly: return "Только заблокированное"
         case .directByDefault: return "По умолчанию напрямую"
@@ -43,13 +43,13 @@ public enum RoutingPreset: String, Codable, Hashable, Sendable, CaseIterable {
         case .everything:
             return "Весь трафик идёт через сервер профиля."
         case .russiaDirect:
-            return "Сайты в зонах .ru, .рф, .su и крупные российские сервисы — напрямую, остальное — через VPN."
+            return "Сайты в зонах .ru, .рф, .su и крупные российские сервисы — напрямую, остальное — через туннель."
         case .directByDefault:
             return "В обход сервера, если правила и модули не указали другой маршрут."
         case .blockByDefault:
             return "Блокировать соединения, не совпавшие с правилами и модулями."
         case .blockedOnly:
-            return "Через VPN — встроенный список заблокированных и недоступных из России сервисов и ваши правила, остальное — напрямую."
+            return "Через туннель — встроенный список заблокированных и недоступных из России сервисов и ваши правила, остальное — напрямую."
         }
     }
 

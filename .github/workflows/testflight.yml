@@ -26,7 +26,7 @@ on:
       marketing_version:
         description: CFBundleShortVersionString of this upload
         required: true
-        default: "0.1.0"
+        default: "0.2.0"
       upload:
         description: Upload to App Store Connect (false = build, sign and verify only)
         type: boolean
@@ -79,7 +79,7 @@ jobs:
   testflight:
     name: Scope iOS -> internal TestFlight
     if: github.repository == 'ivanstarwars8/NetworkPlatform' && github.actor == github.repository_owner && inputs.rename_draft_only != true && (github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/testflight-'))
-    runs-on: macos-latest
+    runs-on: macos-26
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
@@ -91,7 +91,7 @@ jobs:
           INPUT_UPLOAD: ${{ inputs.upload }}
           INPUT_FLAVOUR: ${{ inputs.flavour }}
         run: |
-          version="${INPUT_VERSION:-0.1.0}"
+          version="${INPUT_VERSION:-0.2.0}"
           [[ "$version" =~ ^[0-9]+(\.[0-9]+){1,2}$ ]] || { echo "bad marketing version '$version'"; exit 1; }
           build=$((BUILD_NUMBER_BASE + GITHUB_RUN_NUMBER))
           upload="${INPUT_UPLOAD:-true}"

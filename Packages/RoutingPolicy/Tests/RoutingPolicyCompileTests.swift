@@ -157,7 +157,13 @@ final class RoutingPolicyCompileTests: XCTestCase {
             if !policy.isPassthrough {
                 XCTAssertEqual(config["routing"]?["domainStrategy"], .string("AsIs"))
                 let tun = config["inbounds"]?.arrayValue?.first { $0["tag"] == .string(XrayConfigCompiler.tunInboundTag) }
-                XCTAssertEqual(tun?["sniffing"]?["routeOnly"], .bool(true), "domain rules need the name from the first packet")
+                // Empty FINAL,DIRECT and FINAL,REJECT configs have no domain match.
+                // All other non-passthrough cases in this matrix include domain rules.
+                if policy.table.rules.isEmpty {
+                    XCTAssertNil(tun?["sniffing"], "a default action alone must not enable protocol sniffing")
+                } else {
+                    XCTAssertEqual(tun?["sniffing"]?["routeOnly"], .bool(true), "domain rules need the name from the first packet")
+                }
             }
             let explainer = try RouteExplainer(policy: policy, bypass: compilation.tunnel?.excludedRoutes ?? [])
             for probe in probes {
