@@ -41,7 +41,7 @@ jobs:
   simulator:
     if: inputs.simulator
     runs-on: macos-15-intel
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - run: Tools/scope-simulator.sh
@@ -54,7 +54,7 @@ jobs:
     if: github.event_name == 'workflow_dispatch' && inputs.simulator != true
     name: iOS app and widget typecheck
     runs-on: macos-15-intel
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - run: |

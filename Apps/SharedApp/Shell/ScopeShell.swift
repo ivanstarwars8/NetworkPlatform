@@ -23,6 +23,9 @@ struct ScopeShell: View {
     @State private var tab = 0
     @State private var home: [String] = []
     @State private var generation = UUID()
+    #if targetEnvironment(simulator) && DEBUG
+    @State private var didPreview = false
+    #endif
 
     private var tint: Color {
         switch accent {
@@ -71,14 +74,25 @@ struct ScopeShell: View {
                 scene.keyWindow?.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
             }
         }
-        .onOpenURL { url in
-            guard url.scheme == "gobullscope", let host = url.host,
-                  let index = ["home":0,"config":1,"data":2,"settings":3,"profiles":0,"tools":0,"diagnostics":0][host]
-            else { return }
-            home = index == 0 && host != "home" ? [host] : []
-            tab = index
-            generation = UUID()
+        .onOpenURL(perform: openPage)
+        #if targetEnvironment(simulator) && DEBUG
+        .task {
+            if !didPreview, let page = ProcessInfo.processInfo.environment["SCOPE_PREVIEW_PAGE"],
+               let url = URL(string: "gobullscope://" + page) {
+                didPreview = true
+                openPage(url)
+            }
         }
+        #endif
+    }
+
+    private func openPage(_ url: URL) {
+        guard url.scheme == "gobullscope", let host = url.host,
+              let index = ["home":0,"config":1,"data":2,"settings":3,"profiles":0,"tools":0,"diagnostics":0][host]
+        else { return }
+        home = index == 0 && host != "home" ? [host] : []
+        tab = index
+        generation = UUID()
     }
 }
 

@@ -40,13 +40,12 @@ bundle="$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")"
 xcrun simctl bootstatus "$udid" -b
 xcrun simctl install "$udid" "$app"
 xcrun simctl ui "$udid" appearance dark
-xcrun simctl launch "$udid" "$bundle" -AppleLanguages '(ru)' -AppleLocale ru_RU
 mkdir -p ../Screens
-sleep 8
 for page in home config data settings tools; do
-    xcrun simctl openurl "$udid" "gobullscope://$page"
-    sleep 3
+    SIMCTL_CHILD_SCOPE_PREVIEW_PAGE="$page" xcrun simctl launch --terminate-running-process "$udid" "$bundle" -AppleLanguages '(ru)' -AppleLocale ru_RU
+    sleep 10
     xcrun simctl io "$udid" screenshot "../Screens/$page.png"
 done
 xcrun simctl terminate "$udid" "$bundle"
 xcrun simctl shutdown "$udid"
+test "$(shasum ../Screens/*.png | cut -d' ' -f1 | sort -u | wc -l)" -eq 5
