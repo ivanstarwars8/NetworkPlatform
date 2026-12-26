@@ -1,0 +1,874 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<title>Для провайдеров · GO BULL Scope</title>
+<style>:root{color-scheme:dark;--bg:#0b0b0c;--panel:#161617;--ink:#f7f6f5;--muted:#adaaad;--orange:#ffb574;--line:#303032;--code:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;--head:72px}
+*{box-sizing:border-box}
+html{scroll-padding-top:calc(var(--head) + 22px);background:var(--bg)}
+body{margin:0;color:var(--ink);font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+a,button,input{color:inherit;font:inherit}
+a{color:var(--orange);text-underline-offset:4px;text-decoration-thickness:1px}
+button,input{border:0;background:none}
+button{display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;padding:7px 10px}
+button:disabled{opacity:.42;cursor:default}
+button:not(:disabled):hover,a:hover{filter:brightness(1.25)}
+:focus-visible{outline:2px solid var(--orange);outline-offset:3px}
+::selection{background:#ffb574;color:#101010}
+.symbols{position:absolute}
+.icon{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+header{height:var(--head);border-bottom:1px solid #282829;background:var(--bg);position:sticky;top:0;z-index:5}
+.header-in,.layout{max-width:1300px;padding-inline:clamp(30px,5vw,70px);margin:auto}
+.header-in,.brand,.bar,.title-row,.eyebrow,.row,.search-bar,.hint,.field,.field-title,footer{display:flex;align-items:center}
+.header-in{height:100%}
+.brand{font-size:20px;letter-spacing:-.6px;font-weight:700;color:white;text-decoration:none;white-space:nowrap;line-height:1}
+.brand span{margin-left:5px;font-weight:400}
+.logo{width:38px;color:var(--orange);margin-right:11px}
+.separator{margin-left:20px;border-left:1px solid #383838;padding-left:21px;color:var(--muted);font-size:14px}
+#find{margin-left:auto;background:#171718;border:1px solid #303032;border-radius:9px;color:#b9b8ba;padding:8px 11px;font-size:14px;gap:11px}
+kbd{font:13px var(--code);padding:3px 7px;border-radius:4px;border:1px solid #444;margin-left:35px;color:#ddd}
+.layout{display:grid;grid-template-columns:215px minmax(0,1fr);gap:clamp(35px,5vw,80px)}
+aside{position:sticky;top:var(--head);max-height:calc(100dvh - var(--head));align-self:start;overflow-y:auto;padding:43px 0;scrollbar-width:thin}
+nav p{color:#8f8e93;margin:22px 0 8px;padding:0 12px;font-size:11px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase}
+nav p:first-child{margin-top:0}
+nav a{display:block;color:#c3c2c6;font-size:14px;text-decoration:none;padding:6px 12px;line-height:1.6;border-radius:6px}
+nav a:hover{color:white;background:#181819}
+nav a[aria-current]{background:#302219;color:var(--orange)}
+#menu,#backdrop{display:none}
+main{min-width:0;padding:0 0 30px}
+.hero{position:relative;padding:50px 0 42px;isolation:isolate}
+.scope{position:absolute;width:37%;height:100%;right:0;top:0;z-index:-1}
+.eyebrow{font:12px var(--code);letter-spacing:1.4px;color:var(--orange);gap:11px}
+.eyebrow i{width:4px;height:4px;border-radius:50%;background:var(--orange)}
+h1,h2,h3{line-height:1.22;margin:0;font-weight:600;text-wrap:balance}
+h1{font-size:clamp(35px,4.2vw,56px);letter-spacing:-.044em;margin:12px 0}
+.hero p{font-size:17px;line-height:1.5;width:61%;color:#bbbabe;margin:0}
+.generator{background:linear-gradient(115deg,#1d1c1c,#141415 80%);padding:clamp(20px,2.4vw,32px);border:1px solid #3b3836;border-radius:16px}
+.title-row{gap:12px}
+.title-row .icon{color:var(--orange);width:24px;height:24px}
+.title-row h2{font-size:24px}
+.badge{white-space:nowrap;color:var(--orange);font:13px var(--code);background:#35261a;padding:5px 9px;border-radius:5px}
+p.intro{color:#c3c1c2;font-size:15px;margin:9px 0 15px}
+.field-title{font-size:14px;font-weight:500;justify-content:space-between;margin-bottom:4px}
+#sample{color:var(--orange);padding:5px}
+.field{background:#0d0d0e;border:1px solid #454345;border-radius:8px}
+.field:focus-within{border-color:var(--orange)}
+input{padding:14px 15px;font-size:16px;width:100%;min-width:0;line-height:1.3}
+input:focus{outline:none}
+#source{font-family:var(--code)}
+#clear,#dismiss{padding:12px;color:#a6a4a7}
+#warning:not(:empty){color:#ffaaa3;font-size:14px;margin-top:8px}
+.row{margin:21px 0 12px;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.switch{background:#0d0d0e;border:1px solid var(--line);border-radius:8px;padding:3px;display:inline-flex;gap:3px}
+.switch button{padding:5px 14px;font-size:14px;line-height:1.45;border-radius:5px;color:var(--muted)}
+.switch button[aria-pressed=true]{color:white;background:#383638}
+#grab{background:var(--orange);color:#271303;border-radius:8px;font-size:14px;font-weight:600;padding:9px 16px}
+#grab:hover:not(:disabled){filter:brightness(1.08)}
+pre,code{font-family:var(--code);font-size:.9em}
+pre{margin:0;padding:17px 18px;font-size:14px;line-height:1.65}
+#result{color:#ffcb98;white-space:pre-wrap;overflow-wrap:anywhere;border-radius:8px;background:#0d0d0e;max-height:175px;overflow:auto;min-height:56px}
+.hint{margin-top:15px;font-size:13px;color:#aaa9ac;gap:9px}
+.hint span{width:7px;height:7px;background:#84cba2;border-radius:50%;flex:none}
+.chapter:not(.generator){margin:46px 0;padding-top:38px;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.generator + .chapter{padding-top:0;border-top:none}
+h2{font-size:clamp(26px,2.4vw,34px);letter-spacing:-.03em}
+.anchor{opacity:0;text-decoration:none;margin-left:12px;font-weight:400}
+h2:hover .anchor,.anchor:focus-visible{opacity:1}
+h3{margin:37px 0 16px;font-size:22px;letter-spacing:-.02em}
+.chapter p,.chapter li{color:#cfced2}
+strong{font-weight:600;color:white}
+li+li{margin-top:8px}
+li::marker{font-weight:600;color:var(--orange)}
+ol,ul{padding-left:1.5em}
+code{background:#282325;color:#ffd2af;border-radius:4px;padding:.13em .3em}
+.hscroll,.snippet{overflow:auto;margin:22px 0;border-radius:10px;border:1px solid var(--line);background:#131314}
+table{width:100%;border-collapse:collapse;line-height:1.5;font-size:15px;text-align:left;color:#d9d8db}
+th{background:#212123;color:white;font-weight:600}
+th,td{border-bottom:1px solid var(--line);padding:13px 15px;vertical-align:top}
+th:first-child,td:first-child{width:28%}
+tr:last-child td{border-bottom:0}
+.snippet{background:#101011}
+.bar{background:#1d1c1e;color:#bdbbbe;padding:4px 10px 4px 18px;font-size:13px;gap:8px}
+.bar>span{font:13px var(--code);margin-right:auto;letter-spacing:.5px}
+.bar a{display:inline-flex;gap:7px;align-items:center;text-decoration:none}
+.bar .icon{width:16px;height:16px}
+.snippet pre{overflow:auto;white-space:pre}
+.snippet pre code{font-size:inherit;color:#ffd4b1;padding:0;background:none}
+footer{padding:26px 0 0;border-top:1px solid var(--line);font-size:14px;color:var(--muted);justify-content:space-between}
+footer a{text-decoration:none}
+dialog{background:var(--panel);color:var(--ink);border:1px solid #454345;max-width:640px;width:94vw;border-radius:14px;padding:0;margin:10vh auto 0}
+dialog::backdrop{background:#000a;backdrop-filter:blur(4px)}
+.search-bar{padding:5px 12px 5px 21px;border-bottom:1px solid var(--line)}
+#matches{max-height:60dvh;overflow:auto;padding:8px}
+#matches a,#matches p{display:block;color:var(--ink);padding:12px 14px;text-decoration:none;border-radius:8px;outline-offset:-2px}
+#matches a:hover{background:#2b292a}
+#matches small{font-size:14px;line-height:1.4;display:block;color:#c1bfc3;overflow-wrap:anywhere}
+mark{color:#151515;background:var(--orange)}
+#notice:not(:empty){pointer-events:none;position:fixed;bottom:25px;left:50%;transform:translateX(-50%);border-radius:10px;padding:10px 18px;background:#ffb574;color:#151515;text-align:center;z-index:20;box-shadow:0 5px 25px #0006}
+@media(max-width:980px){
+:root{--head:62px}.layout,.header-in{padding-inline:24px}.layout{grid-template-columns:minmax(0,1fr)}
+#menu{display:flex;padding:7px 15px 7px 0}
+aside{position:fixed;top:var(--head);left:0;width:min(78vw,310px);display:none;z-index:4;padding:22px;height:calc(100dvh - var(--head));background:#111112}
+body.drawer aside{display:block}body.drawer #backdrop{display:block;position:fixed;z-index:3;inset:0;background:#0009}
+nav a{padding:9px 13px}body.drawer{overflow:hidden}
+}
+@media(max-width:640px){
+.layout,.header-in{padding-inline:16px}
+.logo{width:30px;margin-right:8px}.brand{font-size:18px}.separator,#find span,kbd{display:none}
+#find{padding:9px}#menu .icon{width:22px;height:22px}
+.scope{width:29%;height:auto;top:10px;right:-10px}
+.hero{padding:31px 0 25px}.hero p{width:100%;font-size:15px}.eyebrow{font-size:10px;letter-spacing:.6px}
+h1{font-size:clamp(24px,6.9vw,35px);margin:10px 0}.title-row h2{font-size:20px}.title-row .icon{display:none}
+.title-row{justify-content:space-between;gap:4px}.badge{font-size:11px;padding:4px 6px}
+.generator{padding:17px 14px}.generator p.intro{font-size:14px}.field-title{font-size:13px}
+#source{padding:14px 6px 14px 11px}.row{gap:10px;margin:14px 0 10px}
+#grab{font-size:13px;padding:9px 11px;gap:4px}.switch button{padding:5px 8px;font-size:13px}
+#grab .icon{width:15px}pre{padding:12px;font-size:13px}.hint{font-size:12px;align-items:baseline}
+.chapter:not(.generator){margin-top:33px;padding-top:28px}.chapter p,.chapter li{font-size:15px}
+table{font-size:14px;min-width:500px}.bar{padding:3px 5px 3px 10px}.bar .icon{display:none}
+.bar>span{font-size:12px}.bar button{font-size:12px;padding:7px 4px}.bar a{font-size:12px}
+}
+@media(max-width:380px){#grab{width:100%}.switch{width:100%}.switch button{flex:1}}
+@media print{body{background:white;color:black}header,aside,.generator,button,.scope,.anchor,.hint,dialog,#notice{display:none!important}.layout{display:block;padding:0}.hero{padding:0}.hero p{width:auto}.chapter *{background:white!important;color:black!important}.chapter h2,.chapter h3{break-after:avoid}.snippet pre{white-space:pre-wrap;overflow-wrap:anywhere}.snippet,table{min-width:0;font-size:11px}.chapter:not(.generator){margin:18px 0;padding:12px 0}.hscroll,.snippet{overflow:visible}.hscroll tr,.snippet{break-inside:avoid}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<symbol id="save" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+<symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M5 16H4q-1 0-1-2V5q0-2 2-2h9q2 0 2 2"/></symbol>
+<symbol id="magnify" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></symbol>
+<symbol id="link" viewBox="0 0 24 24"><path d="m8 12-2 2a4 4 0 0 0 6 6l4-4a4 4 0 0 0 0-6M16 12l2-2a4 4 0 0 0-6-6l-4 4a4 4 0 0 0 0 6" transform="rotate(90 12 12)"/></symbol>
+<symbol id="x" viewBox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"/></symbol>
+<symbol id="bars" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
+<symbol id="code" viewBox="0 0 24 24"><path d="m6 7-5 5 5 5M18 7l5 5-5 5M15 3l-6 18"/></symbol>
+</svg>
+<header><div class="header-in">
+<button id="menu" aria-label="Оглавление" aria-expanded="false" aria-controls="toc"><svg class="icon"><use href="#bars"/></svg></button>
+<a class="brand" href="#top">
+<svg class="logo" aria-hidden="true" viewBox="0 0 42 36"><path fill="currentColor" d="M1 1c1 7 6 10 14 10h12c8 0 13-3 14-10 2 9-3 15-10 17l-3 9-7 7-7-7-3-9C4 16-1 10 1 1Z"/><path fill="#101010" d="m12 16 7 3v3l-4-1zm18 0-7 3v3l4-1zM18 26h6l-3 3z"/></svg>
+GO BULL <span>Scope</span></a>
+<span class="separator">Руководство</span>
+<button id="find" aria-label="Искать по руководству"><svg class="icon"><use href="#magnify"/></svg><span>Поиск по руководству</span><kbd> / </kbd></button>
+</div></header>
+<div id="top"></div>
+<div class="layout">
+<aside id="toc" aria-label="Оглавление"><nav><p>Начало</p>
+<a href="#generator"><span>Генератор ссылки</span></a>
+<a href="#overview"><span>Способы импорта</span></a>
+<a href="#start"><span>Быстрый старт</span></a>
+<a href="#integration"><span>Личный кабинет</span></a>
+<p>Подписки</p>
+<a href="#http"><span>HTTP и заголовки</span></a>
+<a href="#formats"><span>Форматы и схемы</span></a>
+<a href="#limits"><span>Лимиты</span></a>
+<a href="#refresh"><span>Обновления</span></a>
+<p>Тестирование</p>
+<a href="#curl"><span>Проверка с curl</span></a>
+<a href="#diagnostics"><span>Диагностика</span></a>
+<a href="#checklist"><span>Чек-лист</span></a>
+<p>Маршрутизация</p>
+<a href="#config"><span>Файлы и примеры</span></a>
+<a href="#try-config"><span>Проверка настройки</span></a>
+<a href="#conf"><span>Формат .conf</span></a>
+<a href="#modules"><span>Списки модулей</span></a></nav></aside>
+<div id="backdrop"></div>
+<main>
+<div class="hero">
+<svg class="scope" viewBox="0 0 340 226" aria-hidden="true">
+<defs>
+<radialGradient id="warm"><stop stop-color="#f98c36" stop-opacity=".18"/><stop offset="1" stop-color="#f98c36" stop-opacity="0"/></radialGradient>
+<linearGradient id="sweep"><stop stop-color="#ffb574" stop-opacity="0"/><stop offset=".95" stop-color="#ffb574" stop-opacity=".5"/></linearGradient>
+<pattern id="grid" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="8" cy="8" r="1" fill="#795641" opacity=".6"/></pattern>
+</defs>
+<rect width="340" height="226" fill="url(#grid)"/>
+<g transform="translate(178 113)">
+<circle r="113" fill="url(#warm)"/>
+<g fill="none" stroke="#FFA358">
+<g opacity=".36"><circle r="86"/><circle r="65"/><circle r="43"/><circle r="22"/><path d="M-131 0H120M0-102V102" stroke-dasharray="3 4"/></g>
+<circle r="92" stroke-dasharray="1 5" stroke-width="4" opacity=".58"/>
+<path d="M-107 0h15M107 0H92M0-106v14M0 106V92" stroke-width="2"/>
+<path d="M0 0-20-83A86 86 0 0 1 74-43Z" stroke="none" fill="url(#sweep)"/>
+<path d="M0 0 86-50" stroke="#ffb574"/>
+<circle r="3" fill="#ffb574"/>
+<circle cx="56" cy="-33" r="4" fill="#ffb574"/>
+<circle cx="56" cy="-33" r="11"/>
+<circle cx="-44" cy="16" r="3" fill="#ffb574"/>
+<circle cx="-22" cy="-32" r="2" fill="#fff"/>
+<path d="M60-40 98-78H147M-44 16-90 62h-60" stroke-opacity=".7"/>
+</g></g></svg>
+<div class="eyebrow">GO BULL SCOPE <i></i> iOS &amp; iPadOS</div>
+<h1>Для провайдеров</h1>
+<p>Создайте ссылку для личного кабинета, настройте выдачу подписок и проверьте маршруты.</p>
+</div>
+<section class="chapter generator" id="generator">
+<div class="title-row"><svg class="icon"><use href="#link"/></svg><h2>Генератор ссылки</h2><span class="badge">с 0.2.1</span></div>
+<p class="intro">Вставьте адрес подписки. Клиент запросит подтверждение перед загрузкой.</p>
+<div class="field-title"><label for="source">HTTPS-адрес подписки</label><button id="sample">Пример</button></div>
+<div class="field">
+<input type="text" inputmode="url" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="off" id="source" placeholder="https://example.org/sub/…" value="https://example.org/sub/demo-001" aria-describedby="warning">
+<button id="clear" aria-label="Очистить адрес"><svg class="icon"><use href="#x"/></svg></button>
+</div>
+<div id="warning" role="alert"></div>
+<div class="row"><div class="switch" aria-label="Результат">
+<button id="tab-link" aria-pressed="true">Ссылка</button><button id="tab-html" aria-pressed="false">HTML</button>
+</div><button id="grab"><svg class="icon"><use href="#copy"/></svg><span>Копировать ссылку</span></button></div>
+<pre id="result" tabindex="0"></pre>
+<div class="hint"><span></span>Работает локально. Адрес остаётся на устройстве.</div>
+</section>
+<section class="chapter" id="overview"><h2>Способы импорта<a class="anchor" aria-label="Ссылка на раздел" href="#overview">#</a></h2><p>Чтобы подключить подписку, выдайте пользователю персональный HTTPS-адрес. По этому адресу приложение запрашивает список серверов. Серверы можно менять без повторной выдачи ссылки, пока адрес подписки остаётся прежним.</p>
+<div class="hscroll" tabindex="0"><table><thead>
+<tr>
+<th>Способ</th>
+<th>Что получает пользователь</th>
+<th>Версия для iPhone и iPad</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ручной импорт</td>
+<td>HTTPS-адрес для вставки в приложение</td>
+<td>0.2.0 (421)</td>
+</tr>
+<tr>
+<td>QR-код на другом экране</td>
+<td>Тот же HTTPS-адрес внутри QR</td>
+<td>0.2.0 (421)</td>
+</tr>
+<tr>
+<td>Кнопка в личном кабинете</td>
+<td>Ссылка <code>gobullscope://import?url=…</code></td>
+<td>С 0.2.1, в сборке 421 отсутствует</td>
+</tr>
+<tr>
+<td>Разовый импорт</td>
+<td>Ссылка на один сервер или список ссылок</td>
+<td>0.2.0 (421), без обновлений по сети</td>
+</tr>
+</tbody>
+</table></div></section>
+<section class="chapter" id="start"><h2>Быстрый старт<a class="anchor" aria-label="Ссылка на раздел" href="#start">#</a></h2><ol>
+<li>Создайте тестовый URL вида <code>https://example.org/sub/demo-001</code>. Верните по нему полный список в UTF-8, по одной ссылке на строку.</li>
+<li>На iPhone откройте «Главная» → «+». Вставьте адрес, нажмите «Добавить» и проверьте отчёт импорта.</li>
+<li>Откройте «Главная» → «Профили». Найдите профиль по имени хоста, проверьте число серверов и доступные движки.</li>
+<li>Измените один сервер на стенде. В настройках подписки нажмите «Обновить сейчас» и проверьте результат.</li>
+</ol>
+<p>Все примеры содержат вымышленные реквизиты. Домены <code>example.org</code> и его поддомены обозначают ваш стенд. Примеры подходят для проверки разбора текста. Для проверки соединения нужны собственные узлы с действующими сертификатами и тестовыми учётными данными.</p>
+<h3>Пример ответа</h3>
+<div class="snippet"><div class="bar"><span>HTTP</span><button type="button" class="take" aria-label="Скопировать пример"><svg aria-hidden="true" class="icon"><use href="#copy"/></svg>Копировать</button></div><pre tabindex="0"><code>HTTP/1.1 200 OK
+Content-Type: text/plain; charset=utf-8
+Cache-Control: private, no-store
+ETag: &quot;demo-001-v1&quot;
+Last-Modified: Mon, 01 Jun 2026 10:00:00 GMT
+Connection: close
+
+vless://11111111-2222-4333-8444-555555555555@a.example.org:443?encryption=none&amp;type=tcp&amp;security=tls&amp;sni=a.example.org#Node%20A
+trojan://demo-only@b.example.org:443?security=tls&amp;sni=b.example.org#Node%20B</code></pre></div><p>При первом импорте по указанному URL приложение создаст профиль <code>example.org</code> с серверами <code>Node A</code> и <code>Node B</code>. Если вставить в приложение только две строки тела ответа, получится локальный профиль. У него нет адреса для последующих обновлений.</p>
+</section>
+<section class="chapter" id="integration"><h2>Встраивание в личный кабинет<a class="anchor" aria-label="Ссылка на раздел" href="#integration">#</a></h2><h3>QR-код и ручной ввод</h3>
+<p>В QR-код для встроенного сканера поместите <strong>исходный адрес подписки</strong> одной строкой. Оставьте рядом кнопку копирования этого же адреса. Так пользователю с одним телефоном не понадобится второй экран.</p>
+<div class="snippet"><div class="bar"><span>TEXT</span><button type="button" class="take" aria-label="Скопировать пример"><svg aria-hidden="true" class="icon"><use href="#copy"/></svg>Копировать</button></div><pre tabindex="0"><code>https://example.org/sub/demo-001</code></pre></div><p>На вкладке «Главная» пользователь нажимает значок сканера, разрешает доступ к камере и подтверждает импорт. На устройствах без поддержки сканера доступна кнопка «+». Вкладка «Конфигурация» имеет отдельный сканер для маршрутов и DNS.</p>
+<p>Подписка даёт доступ к реквизитам серверов. Генерируйте QR-код в своей системе, избегайте сторонних сервисов генерации QR и скрывайте URL в аналитике и журналах доступа.</p>
+<h3>Кнопка импорта с версии 0.2.1</h3>
+<p>В сборке <strong>0.2.0 (421)</strong> используйте QR-код или копирование. Для клиента с поддержкой импорта по ссылке добавьте отдельную кнопку «Открыть в GO BULL Scope». Приложение запросит подтверждение пользователя до загрузки. Подключение пользователь запускает отдельно.</p>
+<div class="snippet"><div class="bar"><span>TEXT</span><button type="button" class="take" aria-label="Скопировать пример"><svg aria-hidden="true" class="icon"><use href="#copy"/></svg>Копировать</button></div><pre tabindex="0"><code>gobullscope://import?url=https%3A%2F%2Fexample.org%2Fsub%2Fdemo-001</code></pre></div><div class="hscroll" tabindex="0"><table><thead>
+<tr>
+<th>Элемент</th>
+<th>Требование</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Внешняя ссылка</td>
+<td>Схема <code>gobullscope</code>, хост <code>import</code>, без пути, порта, данных пользователя и фрагмента</td>
+</tr>
+<tr>
+<td>Параметры</td>
+<td>Ровно один <code>url</code>. Другие параметры и повторение <code>url</code> недопустимы</td>
+</tr>
+<tr>
+<td>Вложенный адрес</td>
+<td>Абсолютный HTTPS URL с именем хоста или IP. Для IPv6 нужны квадратные скобки. Если порт указан, допустимы значения от 1 до 65535. Исключите логин, пароль и фрагмент</td>
+</tr>
+<tr>
+<td>Размер</td>
+<td>До 8 192 байт UTF-8 для исходного URL подписки</td>
+</tr>
+<tr>
+<td>Кодирование</td>
+<td>Закодируйте весь URL как одно значение. Без преобразования можно оставлять латинские буквы, цифры и <code>-._~</code></td>
+</tr>
+</tbody>
+</table></div><p>Сначала подготовьте корректный ASCII-адрес. Для международного имени используйте Punycode. Пробелы и кириллицу в пути или параметрах закодируйте заранее. Управляющие символы и обратные косые черты запрещены даже после декодирования.</p>
+<p>Пример для страницы, где пользователь уже вошёл в личный кабинет. Замените значение <code>subscription</code> адресом из своей системы. Для веб-интерфейса приложение открывается по явному нажатию.</p>
+<div class="snippet"><div class="bar"><span>HTML</span><button type="button" class="take" aria-label="Скопировать пример"><svg aria-hidden="true" class="icon"><use href="#copy"/></svg>Копировать</button></div><pre tabindex="0"><code>&lt;a id=&quot;open-scope&quot; rel=&quot;noreferrer&quot;&gt;Открыть в GO BULL Scope&lt;/a&gt;
+&lt;script&gt;
+  const subscription = &quot;https://example.org/sub/demo-001?group=mobile&amp;lang=ru&quot;;
+  const encoded = encodeURIComponent(subscription).replace(
+    /[!'()*]/g, c =&gt; &quot;%&quot; + c.charCodeAt(0).toString(16).toUpperCase()
+  );
+  document.getElementById(&quot;open-scope&quot;).href =
+    &quot;gobullscope://import?url=&quot; + encoded;
+&lt;/script&gt;</code></pre></div><p><strong>Проверьте, кому доступна ссылка.</strong> Кодирование сохраняет персональный токен в открытом виде. В iOS несколько приложений могут зарегистрировать одну схему. Какое приложение откроется в таком случае, не гарантируется. Если важно исключить передачу ссылки стороннему приложению, покажите исходный HTTPS-адрес в личном кабинете для импорта через встроенный сканер. Для кнопки используйте отдельный отзывной токен с минимальными правами. Источник — Apple, Defining a custom URL scheme for your app.</p>
+<p>Внешний параметр кодируется один раз. Если во внутреннем URL уже есть <code>%2F</code>, он превращается в <code>%252F</code> и после разбора снова становится <code>%2F</code>. Знаки <code>?</code>, <code>&amp;</code>, <code>=</code> и <code>+</code> внутреннего URL превращаются в <code>%3F</code>, <code>%26</code>, <code>%3D</code> и <code>%2B</code>. Для примера выше получится следующая строка.</p>
+<div class="snippet"><div class="bar"><span>TEXT</span><button type="button" class="take" aria-label="Скопировать пример"><svg aria-hidden="true" class="icon"><use href="#copy"/></svg>Копировать</button></div><pre tabindex="0"><code>gobullscope://import?url=https%3A%2F%2Fexample.org%2Fsub%2Fdemo-001%3Fgroup%3Dmobile%26lang%3Dru</code></pre></div><p>Если приложение не установлено или браузер блокирует пользовательские схемы, оставьте видимой кнопку копирования исходного HTTPS-адреса.</p>
+<h3>Ссылки на экраны</h3>
+<p>Эти переходы доступны уже в 421. Они только открывают нужный экран.</p>
+<div class="hscroll" tabindex="0"><table><thead>
+<tr>
+<th>Ссылка</th>
+<th>Экран</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>gobullscope://home</code></td>
+<td>Главная</td>
+</tr>
+<tr>
+<td><code>gobullscope://profiles</code></td>
+<td>Профили</td>
+</tr>
+<tr>
+<td><code>gobullscope://config</code></td>
+<td>Конфигурация</td>
+</tr>
+<tr>
+<td><code>gobullscope://data</code></td>
+<td>Данные</td>
+</tr>
+<tr>
+<td><code>gobullscope://settings</code></td>
+<td>Настройки</td>
+</tr>
+<tr>
+<td><code>gobullscope://tools</code></td>
+<td>Проверки</td>
+</tr>
+<tr>
+<td><code>gobullscope://diagnostics</code></td>
+<td>Диагностика</td>
+</tr>
+</tbody>
+</table></div></section>
+<section class="chapter" id="http"><h2>HTTP-контракт подписки<a class="anchor" aria-label="Ссылка на раздел" href="#http">#</a></h2><p>Приложение выполняет <code>GET</code> через временную сессию URLSession. Хранилище cookies и URL-кэш отключены. Клиенту нужен URL, который работает без браузерной сессии, формы входа, JavaScript, проверки CAPTCHA и дополнительных полей запроса. Для ручного ввода распознаватель также принимает <code>http://</code>, но системная политика iOS может прервать загрузку. Используйте HTTPS.</p>
+<h3>Заголовки</h3>
+<div class="hscroll" tabindex="0"><table><thead>
+<tr>
+<th>Направление</th>
+<th>Поле</th>
+<th>Поведение</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ответ</td>
+<td><code>Content-Type</code></td>
+<td>Рекомендуется <code>text/plain; charset=utf-8</code>. Приложение проверяет сами байты UTF-8</td>
+</tr>
+<tr>
+<td>Ответ</td>
+<td><code>ETag</code></td>
+<td>Сохраняется после успешного импорта или обновления. Передавайте значение с кавычками</td>
+</tr>
+<tr>
+<td>Ответ</td>
+<td><code>Last-Modified</code></td>
+<td>Сохраняется для следующего обновления</td>
+</tr>
+<tr>
+<td>Запрос</td>
+<td><code>If-None-Match</code></td>
+<td>Значение сохранённого непустого <code>ETag</code></td>
+</tr>
+<tr>
+<td>Запрос</td>
+<td><code>If-Modified-Since</code></td>
+<td>Значение сохранённого непустого <code>Last-Modified</code></td>
+</tr>
+<tr>
+<td>Запрос</td>
+<td><code>User-Agent</code></td>
+<td>Приложение не задаёт фиксированное значение. Не привязывайте выдачу формата к версии этой строки</td>
+</tr>
+</tbody>
+</table></div><p>Имена заголовков ответа сравниваются без учёта регистра. При первом запросе клиент не передаёт условных заголовков. При обновлении он передаёт оба валидатора, если оба сохранены. Новый успешный ответ с телом заменяет прежнюю пару, в том числе если один из заголовков исчез.</p>
+<p>Клиент подписок не добавляет специальные идентификаторы устройства, HWID, номер установки или пользовательский заголовок авторизации. Заголовки <code>Profile-Title</code>, <code>Profile-Update-Interval</code>, <code>Subscription-Userinfo</code>, <code>Support-URL</code> и <code>Profile-Web-Page-URL</code> не управляют интерфейсом этой версии. Имя профиля берётся из хоста URL. Период обновления выбирает пользователь.</p>
+<h3>Условное обновление</h3>
+<div class="snippet"><div class="bar"><span>HTTP</span><button type="button" class="take" aria-label="Скопировать пример"><svg aria-hidden="true" class="icon"><use href="#copy"/></svg>Копировать</button></div><pre tabindex="0"><code>GET /sub/demo-001 HTTP/1.1
+Host: example.org
+If-None-Match: &quot;demo-001-v1&quot;
+If-Modified-Since: Mon, 01 Jun 2026 10:00:00 GMT</code></pre></div><p>Если состав и параметры серверов прежние, можно вернуть ответ без тела.</p>
+<div class="snippet"><div class="bar"><span>HTTP</span><button type="button" class="take" aria-label="Скопировать пример"><svg aria-hidden="true" class="icon"><use href="#copy"/></svg>Копировать</button></div><pre tabindex="0"><code>HTTP/1.1 304 Not Modified
+ETag: &quot;demo-001-v1&quot;</code></pre></div><p>При изменении верните <code>200 OK</code>, <strong>полный</strong> актуальный список и новый <code>ETag</code>. Учитывайте изменения паролей, ключей, названий и порядка строк. Проверяйте право доступа до сравнения валидаторов. Исключите выдачу кэшированного ответа одного абонента другому.</p>
+<div class="hscroll" tabindex="0"><table><thead>
+<tr>
+<th>Ответ</th>
+<th>Результат</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>2xx</code> с подходящим телом</td>
+<td>Импорт или замена состава профиля</td>
+</tr>
+<tr>
+<td><code>304</code> при первом запросе</td>
+<td>Ошибка, у приложения ещё нет списка</td>
+</tr>
+<tr>
+<td><code>304</code> при обновлении</td>
+<td>Список сохранён, время последнего успешного обновления изменено</td>
+</tr>
+<tr>
+<td>Пустое тело, включая <code>204</code></td>
+<td>Ошибка загрузки</td>
+</tr>
+<tr>
+<td>Финальный HTTP-статус вне <code>2xx</code>, кроме указанного случая <code>304</code></td>
+<td>Ошибка с кодом ответа</td>
+</tr>
+<tr>
+<td>Невалидный UTF-8, превышение лимита размера, отсутствие пригодных серверов</td>
+<td>Импорт отклонён, старый список сохраняется при сбое обновления</td>
+</tr>
+</tbody>
+</table></div><p><strong>Отзыв доступа.</strong> Ответы <code>401</code>, <code>403</code> и <code>410</code> останавливают обновление. Уже импортированный профиль остаётся на устройстве. Для прекращения доступа отключите соответствующие учётные данные на самих узлах.</p>
+</section>
+<section class="chapter" id="formats"><h2>Формат списка серверов<a class="anchor" aria-label="Ссылка на раздел" href="#formats">#</a></h2><p>Клиент принимает два представления одного списка.</p>
+<ul>
+<li>Текст UTF-8, одна ссылка на строку. Подходят LF, CRLF и CR. Начальный BOM, пустые строки и отдельные строки комментариев с <code>#</code> или <code>//</code> допускаются.</li>
+<li>Base64 от <strong>всего</strong> списка UTF-8. Поддерживаются стандартный и URL-safe алфавиты, с завершающими <code>=</code> или без них. Клиент пробует это представление, когда в исходном тексте не нашлось строк со схемой ссылки.</li>
+</ul>
+<p>Base64 сохраняет содержимое в обратимом виде. Защищайте такой ответ наравне с обычным текстом. Для проверки можно сформировать его локально.</p>
+<div class="snippet"><div class="bar"><span>SH</span><button type="button" class="take" aria-label="Скопировать пример"><svg aria-hidden="true" class="icon"><use href="#copy"/></svg>Копировать</button></div><pre tabindex="0"><code>printf '%s\n' \
+  'trojan://demo-only@a.example.org:443?security=tls#Node%20A' \
+  'trojan://demo-only@b.example.org:443?security=tls#Node%20B' \
+  | base64 | tr -d '\r\n'</code></pre></div><p>Публикуйте полный снимок списка. Обновление с одной корректной ссылкой и несколькими ошибочными может заменить прежний профиль одним сервером. Проверяйте все строки до публикации и отдавайте последнюю целую версию при ошибке генератора. Если требуется временно приостановить выдачу, верните соответствующий код ошибки.</p>
+<h3>Схемы ссылок</h3>
+<div class="hscroll" tabindex="0"><table><thead>
+<tr>
+<th>Схема</th>
+<th>Что передать</th>
+<th>Ограничения</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>vless://</code></td>
+<td>Идентификатор, хост, порт, параметры транспорта и защиты</td>
+<td>Порт обязателен. Явно задайте подходящий режим защиты</td>
+</tr>
+<tr>
+<td><code>vmess://</code></td>
+<td>URL или Base64 от объекта JSON VMess</td>
+<td>Для JSON важны корректные адрес, порт и идентификатор. Устаревший <code>alterId</code> может помешать запуску</td>
+</tr>
+<tr>
+<td><code>trojan://</code></td>
+<td>Пароль, хост и порт</td>
+<td>По умолчанию TLS и порт 443</td>
+</tr>
+<tr>
+<td><code>ss://</code></td>
+<td>Метод, пароль, адрес и порт</td>
+<td>Поддерживаются URI SIP002 и старый формат Base64. Возможность запуска зависит от шифра и плагина</td>
+</tr>
+<tr>
+<td><code>hysteria2://</code>, <code>hy2://</code></td>
+<td>Авторизация, хост, UDP-порт, параметры TLS</td>
+<td>Порт по умолчанию 443. Для списка портов до 64 элементов, включая диапазоны</td>
+</tr>
+<tr>
+<td><code>tuic://</code></td>
+<td>UUID и пароль, хост и порт</td>
+<td>Используйте Mihomo. В Xray этой версии отсутствует TUIC</td>
+</tr>
+<tr>
+<td><code>socks://</code>, <code>socks5://</code></td>
+<td>Хост, порт и при необходимости логин с паролем</td>
+<td>Порт по умолчанию 1080</td>
+</tr>
+<tr>
+<td><code>socks4://</code>, <code>socks4a://</code></td>
+<td>Распознаются при импорте</td>
+<td>Оба компилятора требуют SOCKS5. Для рабочего профиля нужен сервер SOCKS5</td>
+</tr>
+<tr>
+<td><code>wireguard://</code>, <code>wg://</code></td>
+<td>Приватный ключ, хост, порт, <code>publickey</code>, адреса интерфейса</td>
+<td>Формат ссылок зависит от реализации. Проверьте выбранный движок</td>
+</tr>
+</tbody>
+</table></div><p>Кодируйте зарезервированные символы в пароле и параметрах через percent-encoding. Название после <code>#</code> можно задать как <code>#Node%20A</code>. При отсутствии имени приложение может показать адрес сервера. Для IPv6 используйте квадратные скобки и явно задавайте порт.</p>
+<p>Для транспортов распознаватель понимает, в частности, <code>tcp</code>, <code>ws</code>, <code>grpc</code>, <code>h2</code>, <code>httpupgrade</code>, <code>xhttp</code>, <code>kcp</code> и <code>quic</code>. Успешный разбор означает, что клиент смог создать профиль. Для запуска требуется совместимость <strong>всего профиля</strong> с одним движком, включая параметры серверов, маршруты и DNS. Проверьте отчёт импорта и экран «Движок». При несовместимых сочетаниях выдавайте отдельные подписки.</p>
+<h3>Другие типы файлов</h3>
+<p>Подписка ожидает ссылки на серверы. Вложенные URL подписок не загружаются рекурсивно. Полный JSON Xray, YAML Clash, HTML-страница кабинета и архив <code>.scope</code> не являются поддерживаемыми представлениями подписки. Для маршрутов, DNS и модулей используйте отдельные адреса и раздел <a href="#config">Конфигурации и модули</a>.</p>
+</section>
+<section class="chapter" id="limits"><h2>Лимиты<a class="anchor" aria-label="Ссылка на раздел" href="#limits">#</a></h2><div class="hscroll" tabindex="0"><table><thead>
+<tr>
+<th>Параметр</th>
+<th>Ограничение</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ответ подписки до декодирования Base64</td>
+<td>4 194 304 байта (4 МиБ). Проверяются заявленный и фактически прочитанный размер</td>
+</tr>
+<tr>
+<td>Строки со ссылками</td>
+<td>Первые 5 000 непустых строк без комментариев. Ошибочные строки также занимают лимит</td>
+</tr>
+<tr>
+<td>Одна ссылка на сервер</td>
+<td>65 536 байт UTF-8</td>
+</tr>
+<tr>
+<td>Параметры в ссылке или поля JSON</td>
+<td>До 128</td>
+</tr>
+<tr>
+<td>Вложенность JSON внутри ссылки</td>
+<td>До 16 уровней</td>
+</tr>
+<tr>
+<td>Тайм-аут запроса</td>
+<td>30 секунд</td>
+</tr>
+<tr>
+<td>Тайм-аут загрузки ресурса</td>
+<td>60 секунд</td>
+</tr>
+</tbody>
+</table></div><p>При превышении лимита строк приложение обрабатывает начало списка и отмечает усечение в отчёте первого импорта. Не рассчитывайте на 5 000 одновременно работающих узлов. Допустимый размер ответа и доступная память расширения на устройстве ограничивают профиль независимо.</p>
+</section>
+<section class="chapter" id="refresh"><h2>Обновление и сохранение правок<a class="anchor" aria-label="Ссылка на раздел" href="#refresh">#</a></h2><p>Пользователь выбирает режим «Только вручную», каждые 6 часов, каждые 12 часов или раз в сутки. Для новой подписки действует суточный интервал. Восстановленные из архива подписки переходят в ручной режим.</p>
+<p>Приложение отсчитывает интервал от последнего успешного обновления и проверяет срок при запуске. На iOS оно также запрашивает фоновое выполнение. Система определяет фактическое время, поэтому публикацию изменений нельзя привязывать к гарантированной минуте загрузки. Для немедленной проверки используйте «Обновить сейчас».</p>
+<ul>
+<li>При слиянии приложению важны протокол, хост без учёта регистра и порт. Повторяющиеся сочетания различаются по порядку появления. Для одинаковых адресов сохраняйте порядок между выпусками.</li>
+<li>При смене хоста, протокола или порта приложение увидит новый сервер. При смене имени или пароля оно узнает прежний узел.</li>
+<li>Клиент учитывает локальные переименования и скрытые серверы. Если выбранный узел исчез, клиент снимает прежний выбор. В профиле с несколькими доступными серверами возможен режим «Авто».</li>
+<li>Переключатель «Данные» → «Перезаписать существующий» позволяет обновить существующую подписку при повторном вводе того же адреса. При выключенной опции возможен второй профиль. Смена токена в URL создаёт другой адрес.</li>
+<li>Если создан новый профиль, он становится выбранным при отсутствии прежнего выбора. Для проверки другого профиля отключите соединение, выберите нужный профиль и подключитесь снова.</li>
+</ul>
+</section>
+<section class="chapter" id="curl"><h2>Проверка с помощью curl<a class="anchor" aria-label="Ссылка на раздел" href="#curl">#</a></h2><p>Выполняйте команды на своём тестовом стенде с одноразовой подпиской. Замените домен и путь, подставьте значения валидаторов из первого ответа. Команды выводят заголовки и не печатают тело с паролями.</p>
+<div class="snippet"><div class="bar"><span>SH</span><button type="button" class="take" aria-label="Скопировать пример"><svg aria-hidden="true" class="icon"><use href="#copy"/></svg>Копировать</button></div><pre tabindex="0"><code>url='https://example.org/sub/demo-001'
+curl --silent --show-error --max-time 60 --dump-header - --output /dev/null &quot;$url&quot;</code></pre></div><p>Повторите запрос с условными заголовками.</p>
+<div class="snippet"><div class="bar"><span>SH</span><button type="button" class="take" aria-label="Скопировать пример"><svg aria-hidden="true" class="icon"><use href="#copy"/></svg>Копировать</button></div><pre tabindex="0"><code>curl --silent --show-error --max-time 60 --dump-header - --output /dev/null \
+  --header 'If-None-Match: &quot;demo-001-v1&quot;' \
+  --header 'If-Modified-Since: Mon, 01 Jun 2026 10:00:00 GMT' \
+  &quot;$url&quot;</code></pre></div><p>Ожидаемая последовательность при поддержке валидаторов — первый ответ <code>200</code>, повторный <code>304</code>, после изменения списка снова <code>200</code> с новым валидатором. Без поддержки условных запросов можно каждый раз возвращать полный список с кодом <code>200</code>.</p>
+</section>
+<section class="chapter" id="diagnostics"><h2>Диагностика<a class="anchor" aria-label="Ссылка на раздел" href="#diagnostics">#</a></h2><div class="hscroll" tabindex="0"><table><thead>
+<tr>
+<th>Симптом</th>
+<th>Что проверить</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ссылка открывает сайт входа</td>
+<td>Проверьте ответ без cookies. Выделите для клиента отдельный HTTPS-адрес с персональным токеном</td>
+</tr>
+<tr>
+<td>QR-код считан, появляется ошибка конфигурации</td>
+<td>Откройте сканер на вкладке «Главная». В QR поместите обычный HTTPS URL</td>
+</tr>
+<tr>
+<td>Кнопка импорта не открывается</td>
+<td>Проверьте версию приложения, кодирование и число параметров. На 421 используйте ручной ввод</td>
+</tr>
+<tr>
+<td>Успешный HTTP-статус, но серверов нет</td>
+<td>Исключите HTML, пустое тело, JSON-обёртку и двойное кодирование Base64. Проверьте UTF-8</td>
+</tr>
+<tr>
+<td>Серверов меньше, чем ожидалось</td>
+<td>Сверьте строки отчёта импорта, лимит 5 000 и список скрытых серверов</td>
+</tr>
+<tr>
+<td>После обновления старые названия</td>
+<td>Проверьте <code>ETag</code> и пользовательские переименования. Сброс правок вернёт имена поставщика при следующей полной загрузке</td>
+</tr>
+<tr>
+<td>Профиль есть, запуск заблокирован</td>
+<td>Посмотрите причину в «Движок» и «Диагностика». Проверьте совместимость всех узлов, транспорта и DNS</td>
+</tr>
+<tr>
+<td>Узел не отвечает на CONNECT</td>
+<td>Проверка измеряет TCP-соединение. Для UDP-узлов проверьте соединение через сам движок</td>
+</tr>
+</tbody>
+</table></div><p>Для обращения в поддержку укажите версию и сборку, систему, выбранный движок, код HTTP, число выданных и принятых строк, название протокола и обезличенный текст ошибки. Не отправляйте полный URL, QR-код, архив с ключом, UUID, пароль или содержимое подписки. Перед отправкой диагностического отчёта просмотрите его.</p>
+</section>
+<section class="chapter" id="checklist"><h2>Чек-лист перед выдачей<a class="anchor" aria-label="Ссылка на раздел" href="#checklist">#</a></h2><ol>
+<li>Загрузите тестовый URL без входа в браузере и убедитесь, что возвращается UTF-8 со всеми ожидаемыми ссылками.</li>
+<li>Проверьте одну ссылку, полный список, Base64 и строку с именем на кириллице.</li>
+<li>Пройдите ручной импорт и сканирование QR на устройстве. Для 0.2.1 проверьте кнопку, отмену до запроса и подтверждение.</li>
+<li>Выполните обновление без изменений, затем добавьте узел, смените пароль другого и удалите третий. Сверьте количество и выбор серверов после переподключения.</li>
+<li>Верните по очереди пустой ответ, <code>403</code>, ошибку сервера и частично повреждённый список. Проверьте, когда старый список сохраняется и когда происходит частичная замена.</li>
+<li>Проверьте подключение и передачу данных на целевом устройстве для каждого заявленного варианта профиля.</li>
+<li>Отзовите тестовый токен и доступ на самих узлах. Проверьте, что выдача недоступна, а сохранённые реквизиты больше не работают.</li>
+</ol>
+</section>
+<section class="chapter" id="config"><h2>Конфигурации и модули GO BULL Scope<a class="anchor" aria-label="Ссылка на раздел" href="#config">#</a></h2><p>Подписка добавляет серверы. Конфигурация задаёт маршруты и DNS для выбранного профиля. Модуль добавляет в конфигурацию список доменов и сетей с общим действием. Для каждого ресурса дайте пользователю отдельную ссылку HTTPS. Используйте адрес самого файла без HTML, страницы входа и промежуточных перенаправлений.</p>
+<div class="snippet"><div class="bar"><span>example.conf</span><a class="download" download="example.conf" href="data:application/octet-stream;base64,IyBHTyBCVUxMIFNjb3BlCltHZW5lcmFsXQpkbnMtc2VydmVyID0gMS4xLjEuMSwgOS45LjkuOQoKW1J1bGVdCkRPTUFJTixsb2dpbi5leGFtcGxlLm9yZyxESVJFQ1QKRE9NQUlOLVNVRkZJWCxleGFtcGxlLm9yZyxQUk9YWQpJUC1DSURSLDE5Mi4wLjIuMC8yNCxSRUpFQ1Qsbm8tcmVzb2x2ZQpGSU5BTCxQUk9YWQo="><svg aria-hidden="true" class="icon"><use href="#save"/></svg>Скачать</a><button type="button" class="take" aria-label="Скопировать пример"><svg aria-hidden="true" class="icon"><use href="#copy"/></svg>Копировать</button></div><pre tabindex="0"><code># GO BULL Scope
+[General]
+dns-server = 1.1.1.1, 9.9.9.9
+
+[Rule]
+DOMAIN,login.example.org,DIRECT
+DOMAIN-SUFFIX,example.org,PROXY
+IP-CIDR,192.0.2.0/24,REJECT,no-resolve
+FINAL,PROXY</code></pre></div><div class="snippet"><div class="bar"><span>module.txt</span><a class="download" download="module.txt" href="data:application/octet-stream;base64,IyBBcHBseSBvbmUgYWN0aW9uIHRvIHRoaXMgZW50aXJlIG1vZHVsZSBpbiBTY29wZS4KRE9NQUlOLG1ldHJpY3MuZXhhbXBsZS5uZXQKRE9NQUlOLVNVRkZJWCxhZHMuZXhhbXBsZS5uZXQKSVAtQ0lEUiwxOTguNTEuMTAwLjAvMjQKSVAtQ0lEUjYsMjAwMTpkYjg6MjA6Oi80OAo="><svg aria-hidden="true" class="icon"><use href="#save"/></svg>Скачать</a><button type="button" class="take" aria-label="Скопировать пример"><svg aria-hidden="true" class="icon"><use href="#copy"/></svg>Копировать</button></div><pre tabindex="0"><code># Apply one action to this entire module in Scope.
+DOMAIN,metrics.example.net
+DOMAIN-SUFFIX,ads.example.net
+IP-CIDR,198.51.100.0/24
+IP-CIDR6,2001:db8:20::/48</code></pre></div></section>
+<section class="chapter" id="try-config"><h2>Как проверить настройку<a class="anchor" aria-label="Ссылка на раздел" href="#try-config">#</a></h2><ol>
+<li>Сохраните <code>example.conf</code> в «Файлы». В разделе «Конфигурация» выберите «Импортировать» → «Из Файлов». Для загрузки с вашего сервера выберите «По ссылке» и укажите адрес конфигурации. Поддерживается также QR-код со ссылкой HTTPS.</li>
+<li>Откройте сведения о новом файле, проверьте параметры и выберите его. Галочка отмечает активный файл, оранжевая точка — <code>default.conf</code>. Обновление по ссылке создаёт отдельную копию. Выберите её после проверки.</li>
+<li>Добавьте и выберите сервер. На экране «Проверить правило» укажите домен или IP, порт 443 и TCP. Симулятор покажет маршрут без сетевого запроса.</li>
+<li>Опубликуйте <code>module.txt</code> на своём сервере. Откройте «Модули» → «Добавить по ссылке», задайте имя и адрес файла, выберите «Блокировать». После загрузки проверьте число записей, порядок и переключатель модуля.</li>
+<li>Переподключитесь для применения изменений в работающем туннеле.</li>
+</ol>
+<div class="hscroll" tabindex="0"><table><thead>
+<tr>
+<th>Ввод для проверки</th>
+<th>Ожидаемый результат</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>login.example.org</code></td>
+<td>Напрямую по первому правилу</td>
+</tr>
+<tr>
+<td><code>api.example.org</code></td>
+<td>Сервер выбранного профиля</td>
+</tr>
+<tr>
+<td><code>192.0.2.42</code></td>
+<td>Блокировка по подсети</td>
+</tr>
+<tr>
+<td><code>cdn.ads.example.net</code></td>
+<td>Блокировка при включённом модуле, иначе сервер профиля</td>
+</tr>
+<tr>
+<td><code>www.example.com</code></td>
+<td>Сервер профиля по FINAL</td>
+</tr>
+</tbody>
+</table></div><p>В примерах используются демонстрационные домены и сети. DNS-серверы в конфигурации действующие. Для своей выдачи укажите согласованные с пользователями резолверы.</p>
+</section>
+<section class="chapter" id="conf"><h2>Текстовая конфигурация<a class="anchor" aria-label="Ссылка на раздел" href="#conf">#</a></h2><p>Кодировка UTF-8, до 2 МиБ на файл и 8192 байт на строку. Пустые строки и отдельные строки комментариев с <code>#</code>, <code>;</code> или <code>//</code> пропускаются.</p>
+<ul>
+<li>В <code>[General]</code> допустим один параметр <code>dns-server</code> со списком до 128 адресов через запятую. Поддерживаются IP, <code>tcp://IP</code>, <code>https://host/path</code>. Вариант <code>tls://IP</code> требует Mihomo. Без этой секции используются настройки DNS компилятора.</li>
+<li>В <code>[Rule]</code> задайте до 10 000 правил в порядке приоритета. Формат строки — <code>тип,значение,действие</code>. Типы — <code>DOMAIN</code>, <code>DOMAIN-SUFFIX</code>, <code>DOMAIN-KEYWORD</code>, <code>IP-CIDR</code>, <code>IP-CIDR6</code>, <code>DST-PORT</code>, <code>NETWORK</code>. Для IP-сетей допустимо четвёртое поле <code>no-resolve</code>. Для NETWORK укажите <code>tcp</code> или <code>udp</code>.</li>
+<li>Действия — <code>DIRECT</code> для прямого доступа, <code>PROXY</code> для выбранного сервера и <code>REJECT</code> для блокировки. Имя произвольной группы вместо действия вызовет ошибку.</li>
+<li><code>FINAL,действие</code> завершает список. При отсутствии FINAL применяется PROXY. Сначала проверяются явные правила, затем активные модули по порядку, затем итоговое действие. Приоритет получает первое совпадение. Исключения системы для локальной сети и адресов самих серверов действуют отдельно.</li>
+<li>Импорт прерывается при неизвестной секции или неверной директиве. Ошибка указывает номер строки. Скрипты и подмены HTTP не исполняются.</li>
+</ul>
+<p>После преобразования конфигурация должна помещаться в 2 МиБ в родном формате Scope. Экспорт создаёт JSON с расширением <code>.conf</code>. Он содержит настройки и ссылки модулей, включая возможные токены доступа. Передавайте такие файлы только доверенному получателю. Список серверов, исходная ссылка на конфигурацию и кэш модулей в экспорт не входят.</p>
+</section>
+<section class="chapter" id="modules"><h2>Списки модулей<a class="anchor" aria-label="Ссылка на раздел" href="#modules">#</a></h2><p>Выдавайте по одной записи на строку. В <a href="#config">примере</a> первая строка правила задаёт точное имя, вторая охватывает также поддомены. Действие выбирается для всего списка в приложении. Если нужны разные действия, опубликуйте несколько списков. Формат списка отличается от <code>[Rule]</code> — дополнительные поля с действиями игнорируются. Регулярные выражения и неподдерживаемые записи могут быть пропущены.</p>
+<p>Пределы — 2 МиБ и 10 000 записей после удаления повторов на один модуль, 20 000 записей суммарно. Держите наборы ниже этих пределов. После переноса конфигурации проверьте источники и нажмите «Обновить все». При ошибке загрузки остаётся предыдущий локальный кэш этого файла.</p>
+</section>
+<footer>GO BULL Scope <a href="#top">Наверх ↑</a></footer>
+</main></div>
+<dialog id="search" aria-label="Поиск по руководству">
+<div class="search-bar">
+<svg class="icon"><use href="#magnify"/></svg>
+<input type="text" inputmode="search" id="query" placeholder="Например, ETag или DNS" aria-label="Найти в руководстве" autocomplete="off" spellcheck="false">
+<button id="dismiss" aria-label="Закрыть"><svg class="icon"><use href="#x"/></svg></button>
+</div>
+<div id="matches"></div>
+</dialog>
+<div id="notice" role="status"></div>
+<script>'use strict';
+// Match the client envelope without normalizing signed query strings.
+function importLink(address) {
+  function reject(message) { throw new Error(message); }
+  if (!address) reject('Введите HTTPS-адрес подписки.');
+  if (address.length > 8192) reject('Адрес длиннее 8 192 байт.');
+  if (!/^https:\/\//i.test(address)) reject('Адрес должен начинаться с https://');
+  if (/[^\x21-\x7e]/.test(address)) reject('Замените пробелы и кириллицу в пути на коды UTF-8. Для домена используйте Punycode.');
+  if (address.includes('#')) reject('Уберите фрагмент после # вместе со знаком #.');
+  let decoded;
+  try { decoded = decodeURIComponent(address); }
+  catch { reject('Проверьте кодирование %XX и UTF-8.'); }
+  if (/[\p{Cc}\\]/u.test(decoded)) reject('Нельзя использовать управляющие символы или обратные косые черты.');
+  const raw = address.slice(8).split(/[/?]/,1)[0];
+  const match = raw.match(/^(\[[0-9A-Fa-f:.]+\]|[a-zA-Z0-9.-]+)(?::([0-9]{1,5}))?$/);
+  if (!match) reject('Проверьте домен и порт. Удалите логин и пароль.');
+  const [,host,port] = match;
+  if (port && (+port < 1 || +port > 65535)) reject('Допустимые порты от 1 до 65535.');
+  if (host.startsWith('[')) {
+    if (!host.includes(':')) reject('В скобках укажите адрес IPv6.');
+  } else {
+    const labels = host.split('.');
+    const end = labels[labels.length-1];
+    const ipv4 = labels.length === 4 && labels.every(n => /^(0|[1-9]\d{0,2})$/.test(n) && +n <= 255);
+    if (!ipv4 && (host.length > 253 || !/[a-z]/i.test(end) || /^0x[0-9a-f]*$/i.test(end) ||
+        labels.some(label => !/^(?!-)[a-zA-Z0-9-]{1,63}(?<!-)$/.test(label))))
+      reject('Укажите корректное доменное имя или IP-адрес.');
+  }
+  if (/[^a-zA-Z0-9\-._~!$&'()*+,;=:@/?%]/.test(address.slice(8 + raw.length)))
+    reject('Закодируйте специальные символы в адресе.');
+  try { new URL(address); } catch { reject('Проверьте синтаксис адреса и порта.'); }
+  const encoded = encodeURIComponent(address).replace(/[!'()*]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase());
+  return 'gobullscope://import?url=' + encoded;
+}
+
+const byId = id => document.getElementById(id);
+const source = byId('source'), output = byId('result'), warning = byId('warning');
+const grab = byId('grab'), tabLink = byId('tab-link'), tabHTML = byId('tab-html');
+let html = false;
+function update() {
+  tabHTML.setAttribute('aria-pressed',String(html));
+  tabLink.setAttribute('aria-pressed',String(!html));
+  grab.querySelector('span').textContent = html ? 'Копировать HTML' : 'Копировать ссылку';
+  try {
+    const link = importLink(source.value);
+    output.textContent = html ? '<a href="' + link + '" rel="noreferrer">Открыть в GO BULL Scope</a>' : link;
+    output.hidden = false;
+    warning.textContent = '';
+    grab.disabled = false;
+    source.setAttribute('aria-invalid','false');
+  } catch (e) {
+    output.textContent = '';
+    output.hidden = true;
+    warning.textContent = e.message;
+    grab.disabled = true;
+    source.setAttribute('aria-invalid','true');
+  }
+  output.scrollTop = 0;
+}
+source.addEventListener('input', update);
+source.addEventListener('paste', e => {
+  if (e.clipboardData && /[\r\n]/.test(e.clipboardData.getData('text'))) {
+    e.preventDefault();
+    source.value = '';
+    update();
+    warning.textContent = 'Вставьте один адрес без переноса строки.';
+  }
+});
+source.addEventListener('focus', () => { if(source.value === source.defaultValue) source.select(); });
+byId('sample').onclick = () => { source.value = source.defaultValue; update(); };
+byId('clear').onclick = () => { source.value = ''; update(); source.focus(); };
+tabLink.onclick = () => { html = false; update(); };
+tabHTML.onclick = () => { html = true; update(); };
+update();
+
+let timeout;
+function tell(text) {
+  clearTimeout(timeout);
+  byId('notice').textContent = text;
+  timeout = setTimeout(() => byId('notice').textContent = '', 2600);
+}
+async function copy(element) {
+  const text = element.textContent;
+  if (!text) return;
+  try {
+    await navigator.clipboard.writeText(text);
+    tell('Скопировано');
+  } catch {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    const selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch {}
+    if (ok) selection.removeAllRanges();
+    tell(ok ? 'Скопировано' : 'Скопируйте выделенный текст вручную');
+  }
+}
+grab.onclick = () => copy(output);
+for (const button of document.querySelectorAll('.take')) {
+  button.onclick = () => copy(button.closest('.snippet').querySelector('code'));
+}
+
+const chapters = Array.from(document.querySelectorAll('section.chapter'));
+const navLinks = Array.from(document.querySelectorAll('#toc a'));
+const entries = chapters.map((section,i) => {
+  const heading = section.querySelector('h2').firstChild.textContent;
+  // Do not index generated links or keys.
+  const text = section.id === 'generator' ? 'HTTPS HTML импорт' :
+    [...section.querySelectorAll('h3,p,td,li,pre')].map(n=>n.textContent).join(' ').replace(/\s+/g,' ');
+  return {heading, text, href:navLinks[i].hash};
+});
+const search = byId('search'), query = byId('query'), matches = byId('matches');
+function results() {
+  const term = query.value.toLowerCase().trim();
+  matches.replaceChildren();
+  for (const {heading,text,href} of entries) {
+    const pos = text.toLowerCase().indexOf(term);
+    if (pos < 0 && !heading.toLowerCase().includes(term)) continue;
+    const link = document.createElement('a');
+    link.href = href;
+    link.textContent = heading;
+    if (term && pos >= 0) {
+      const excerpt = document.createElement('small');
+      const mark = document.createElement('mark');
+      mark.textContent = text.slice(pos,pos+term.length);
+      excerpt.append((pos>38?'…':'') + text.slice(Math.max(0,pos-38),pos), mark,
+        text.slice(pos+term.length,pos+term.length+82) + (text.length>pos+term.length+82?'…':''));
+      link.append(excerpt);
+    }
+    link.onclick = () => search.close();
+    matches.append(link);
+  }
+  if (!matches.childElementCount) {
+    const note = document.createElement('p');
+    note.textContent = 'Совпадений нет. Попробуйте другое слово.';
+    matches.append(note);
+  }
+  matches.scrollTop = 0;
+}
+function drawer(show) {
+  document.body.classList.toggle('drawer',show);
+  byId('menu').setAttribute('aria-expanded',String(show));
+}
+byId('menu').onclick = () => drawer(!document.body.classList.contains('drawer'));
+byId('backdrop').onclick = () => drawer(false);
+byId('toc').onclick = () => drawer(false);
+document.querySelector('.brand').onclick = () => drawer(false);
+function find() {
+  drawer(false);
+  results();
+  search.showModal();
+  query.focus();
+  query.select();
+}
+query.oninput = results;
+query.onkeydown = e => { if(e.key==='Enter') matches.querySelector('a')?.click(); };
+byId('dismiss').onclick = () => search.close();
+byId('find').onclick = find;
+search.onclick = e => { if (e.target === search) search.close(); };
+document.addEventListener('keydown', e => {
+  if (e.key==='Escape') { drawer(false); if (search.open) { e.preventDefault(); search.close(); } }
+  if (!search.open && ((e.key==='/' && e.target!==source) || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase()==='k'))) {
+    e.preventDefault(); find();
+  }
+});
+function highlight() {
+  let index = 0;
+  chapters.forEach((section,i) => { if(section.getBoundingClientRect().top<=145) index=i; });
+  if (innerHeight+scrollY>=document.documentElement.scrollHeight-4) index=chapters.length-1;
+  navLinks.forEach((link,i)=> {
+    if (i===index) link.setAttribute('aria-current','location');
+    else link.removeAttribute('aria-current');
+  });
+}
+addEventListener('scroll',highlight,{passive:true});
+addEventListener('resize',highlight);
+highlight();
+</script>
+</body></html>

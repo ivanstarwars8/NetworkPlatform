@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<title>Для провайдеров · GO BULL Scope</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<svg width="0" height="0" class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<symbol id="save" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+<symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M5 16H4q-1 0-1-2V5q0-2 2-2h9q2 0 2 2"/></symbol>
+<symbol id="magnify" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></symbol>
+<symbol id="link" viewBox="0 0 24 24"><path d="m8 12-2 2a4 4 0 0 0 6 6l4-4a4 4 0 0 0 0-6M16 12l2-2a4 4 0 0 0-6-6l-4 4a4 4 0 0 0 0 6" transform="rotate(90 12 12)"/></symbol>
+<symbol id="x" viewBox="0 0 24 24"><path d="m5 5 14 14m0-14L5 19"/></symbol>
+<symbol id="bars" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></symbol>
+<symbol id="code" viewBox="0 0 24 24"><path d="m6 7-5 5 5 5M18 7l5 5-5 5M15 3l-6 18"/></symbol>
+</svg>
+<header><div class="header-in">
+<button id="menu" aria-label="Оглавление" aria-expanded="false" aria-controls="toc"><svg class="icon"><use href="#bars"/></svg></button>
+<a class="brand" href="#top">
+<svg class="logo" aria-hidden="true" viewBox="0 0 42 36"><path fill="currentColor" d="M1 1c1 7 6 10 14 10h12c8 0 13-3 14-10 2 9-3 15-10 17l-3 9-7 7-7-7-3-9C4 16-1 10 1 1Z"/><path fill="#101010" d="m12 16 7 3v3l-4-1zm18 0-7 3v3l4-1zM18 26h6l-3 3z"/></svg>
+GO BULL <span>Scope</span></a>
+<span class="separator">Руководство</span>
+<button id="find" aria-label="Искать по руководству"><svg class="icon"><use href="#magnify"/></svg><span>Поиск по руководству</span><kbd> / </kbd></button>
+</div></header>
+<div id="top"></div>
+<div class="layout">
+<aside id="toc" aria-label="Оглавление"><nav><!--NAV--></nav></aside>
+<div id="backdrop"></div>
+<main>
+<div class="hero">
+<svg class="scope" viewBox="0 0 340 226" aria-hidden="true">
+<defs>
+<radialGradient id="warm"><stop stop-color="#f98c36" stop-opacity=".18"/><stop offset="1" stop-color="#f98c36" stop-opacity="0"/></radialGradient>
+<linearGradient id="sweep"><stop stop-color="#ffb574" stop-opacity="0"/><stop offset=".95" stop-color="#ffb574" stop-opacity=".5"/></linearGradient>
+<pattern id="grid" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="8" cy="8" r="1" fill="#795641" opacity=".6"/></pattern>
+</defs>
+<rect width="340" height="226" fill="url(#grid)"/>
+<g transform="translate(178 113)">
+<circle r="113" fill="url(#warm)"/>
+<g fill="none" stroke="#FFA358">
+<g opacity=".36"><circle r="86"/><circle r="65"/><circle r="43"/><circle r="22"/><path d="M-131 0H120M0-102V102" stroke-dasharray="3 4"/></g>
+<circle r="92" stroke-dasharray="1 5" stroke-width="4" opacity=".58"/>
+<path d="M-107 0h15M107 0H92M0-106v14M0 106V92" stroke-width="2"/>
+<path d="M0 0-20-83A86 86 0 0 1 74-43Z" stroke="none" fill="url(#sweep)"/>
+<path d="M0 0 86-50" stroke="#ffb574"/>
+<circle r="3" fill="#ffb574"/>
+<circle cx="56" cy="-33" r="4" fill="#ffb574"/>
+<circle cx="56" cy="-33" r="11"/>
+<circle cx="-44" cy="16" r="3" fill="#ffb574"/>
+<circle cx="-22" cy="-32" r="2" fill="#fff"/>
+<path d="M60-40 98-78H147M-44 16-90 62h-60" stroke-opacity=".7"/>
+</g></g></svg>
+<div class="eyebrow">GO BULL SCOPE <i></i> iOS &amp; iPadOS</div>
+<h1>Для провайдеров</h1>
+<p>Создайте ссылку для личного кабинета, настройте выдачу подписок и проверьте маршруты.</p>
+</div>
+<section class="chapter generator" id="generator">
+<div class="title-row"><svg class="icon"><use href="#link"/></svg><h2>Генератор ссылки</h2><span class="badge">с 0.2.1</span></div>
+<p class="intro">Вставьте адрес подписки. Клиент запросит подтверждение перед загрузкой.</p>
+<div class="field-title"><label for="source">HTTPS-адрес подписки</label><button id="sample">Пример</button></div>
+<div class="field">
+<input type="text" inputmode="url" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="off" id="source" placeholder="https://example.org/sub/…" value="https://example.org/sub/demo-001" aria-describedby="warning">
+<button id="clear" aria-label="Очистить адрес"><svg class="icon"><use href="#x"/></svg></button>
+</div>
+<div id="warning" role="alert"></div>
+<div class="row"><div class="switch" aria-label="Результат">
+<button id="tab-link" aria-pressed="true">Ссылка</button><button id="tab-html" aria-pressed="false">HTML</button>
+</div><button id="grab"><svg class="icon"><use href="#copy"/></svg><span>Копировать ссылку</span></button></div>
+<pre id="result" tabindex="0"></pre>
+<div class="hint"><span></span>Работает локально. Адрес остаётся на устройстве.</div>
+</section>
+<!--CONTENT-->
+<footer>GO BULL Scope <a href="#top">Наверх ↑</a></footer>
+</main></div>
+<dialog id="search" aria-label="Поиск по руководству">
+<div class="search-bar">
+<svg class="icon"><use href="#magnify"/></svg>
+<input type="text" inputmode="search" id="query" placeholder="Например, ETag или DNS" aria-label="Найти в руководстве" autocomplete="off" spellcheck="false">
+<button id="dismiss" aria-label="Закрыть"><svg class="icon"><use href="#x"/></svg></button>
+</div>
+<div id="matches"></div>
+</dialog>
+<div id="notice" role="status"></div>
+<script>/*SCRIPT*/</script>
+</body></html>
