@@ -9,16 +9,23 @@ import DesignSystem
 import DomainModels
 import EngineSelection
 import ProfileLibrary
+import RoutingPolicy
 import SwiftUI
 
 struct EngineChoiceSection: View {
     @EnvironmentObject private var library: ProfileLibraryModel
+    #if os(iOS)
+    @EnvironmentObject private var routing: RoutingSettingsModel
+    #endif
     let profile: Profile
     let isLocked: Bool
 
     var body: some View {
         // Read so that a changed preference or a new last known good redraws the section.
         let _ = library.engineChoiceRevision
+        #if os(iOS)
+        let _ = routing.settings
+        #endif
         let decision = library.engineDecision(for: profile)
 
         Section {
@@ -60,7 +67,43 @@ struct EngineChoiceSection: View {
             Section {
                 if decision.supports.count > 1 {
                     ForEach(decision.supports, id: \.engine) { support in
-                        ValueRow(support.engine.displayName, value: EngineChoiceSection.supportText(support)).bykRow()
+                        #if os(iOS)
+                        NavigationLink {
+                            List {
+                                Section {
+                                    LabeledContent("Профиль", value: profile.name)
+                                    LabeledContent("Совместимость", value: Self.supportText(support))
+                                    LabeledContent("Правила", value: routing.settings.preset.title)
+                                    LabeledContent("DNS", value: routing.settings.dns.servers.isEmpty ? "Авто" : String(routing.settings.dns.servers.count))
+                                } footer: {
+                                    Text("Локальная проверка компиляции с текущими правилами и параметрами транспорта. Она не устанавливает соединение с сервером.")
+                                }
+                                if !support.blockers.isEmpty {
+                                    Section("Препятствия для запуска") {
+                                        ForEach(Array(support.blockers.enumerated()), id: \.offset) { _, issue in
+                                            Text(verbatim: issue).textSelection(.enabled)
+                                        }
+                                    }
+                                }
+                                if !support.losses.isEmpty {
+                                    Section("Ограничения") {
+                                        ForEach(Array(support.losses.enumerated()), id: \.offset) { _, loss in
+                                            Text(loss.russianText)
+                                        }
+                                    }
+                                }
+                                if support.level != .unsupported {
+                                    Button("Использовать для профиля") {
+                                        library.setEnginePreference(EnginePreference(engine: support.engine), for: profile.id)
+                                    }.disabled(isLocked)
+                                }
+                            }.navigationTitle(support.engine.displayName)
+                        } label: {
+                            ValueRow(support.engine.displayName, value: Self.supportText(support))
+                        }.bykRow()
+                        #else
+                        ValueRow(support.engine.displayName, value: Self.supportText(support)).bykRow()
+                        #endif
                     }
                 }
                 if let good = library.lastKnownGood(for: profile.id) {

@@ -76,7 +76,22 @@ final class ProfileLibraryModel: ObservableObject {
     /// Per-profile engine preferences and last known good starts (`engine-choices.json`).
     private var engineChoices: EngineChoiceStore?
     /// Engine support per profile, valid while the stored profile is unchanged (compiling is cheap but not free).
-    private var supportCache: [UUID: (profile: Profile, supports: [EngineSupport])] = [:]
+    private struct SupportSnapshot {
+        var profile: Profile
+        var policy: UInt64
+        var mtu: Int
+        var transport: TunnelTransportOverrides?
+        var supports: [EngineSupport]
+    }
+    private var supportCache: [UUID: SupportSnapshot] = [:]
+
+    private func startCompiler() -> TunnelStartCompiler {
+        var compiler = TunnelStartCompiler(policy: routing.compiler)
+        #if os(iOS)
+        compiler.applyScopePreferences()
+        #endif
+        return compiler
+    }
 
     init(catalog: TunnelEngineCatalog) {
         let engines = catalog.coreIDs.compactMap(TunnelEngine.init(rawValue:))
@@ -408,13 +423,19 @@ final class ProfileLibraryModel: ObservableObject {
 
     /// How completely each engine of the build carries the profile, from the compilers' reports.
     func engineSupports(for profile: Profile) -> [EngineSupport] {
-        if let cached = supportCache[profile.id], cached.profile == profile { return cached.supports }
+        let compiler = startCompiler()
+        if let cached = supportCache[profile.id], cached.policy == routing.policyRevision,
+           cached.mtu == compiler.addressing.mtu, cached.transport == compiler.transportOverrides,
+           cached.profile == profile { return cached.supports }
         guard let store = store else { return [] }
         let secrets = store.resolvedSecrets(of: profile)
         let supports = availableEngines.map { engine in
-            EngineSupport.assess(profile, engine: engine, resolveSecret: { secrets[$0.identifier] })
+            EngineSupport.assess(profile, engine: engine, compiler: compiler, resolveSecret: { secrets[$0.identifier] })
         }
-        supportCache[profile.id] = (profile, supports)
+        supportCache[profile.id] = SupportSnapshot(
+            profile: profile, policy: routing.policyRevision, mtu: compiler.addressing.mtu,
+            transport: compiler.transportOverrides, supports: supports
+        )
         return supports
     }
 
@@ -508,10 +529,7 @@ final class ProfileLibraryModel: ObservableObject {
         guard let store = store else { return nil }
         let secrets = store.resolvedSecrets(of: profile)
         do {
-            var compiler = TunnelStartCompiler(policy: routing.compiler)
-            #if os(iOS)
-            compiler.applyScopePreferences()
-            #endif
+            let compiler = startCompiler()
             let compiled = try compiler.compile(
                 profile, for: engine, choice: store.choice(forProfile: profile.id), resolveSecret: { secrets[$0.identifier] }
             )

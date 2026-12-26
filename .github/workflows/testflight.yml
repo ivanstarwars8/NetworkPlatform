@@ -1,4 +1,4 @@
-# Signed iOS/iPadOS build of the Dual app ("Бык", Xray and Mihomo extensions) uploaded to internal TestFlight. Documentation/Apple/TESTFLIGHT.md.
+# Signed iOS/iPadOS build of the Dual app (GO BULL Scope, Xray, Mihomo and widget) uploaded to internal TestFlight. Documentation/Apple/TESTFLIGHT.md.
 # Input flavour=XrayOnly builds the app with the Xray extension only (no Mihomo bundle id, profile or bridge needed).
 #
 # Runs only from the owner's repository on workflow_dispatch or on a pushed tag testflight-*; never on pull requests,
@@ -13,7 +13,7 @@
 # (app-store-connect, internal TestFlight only) -> verify signature, entitlements, profiles of the app and both
 # extensions -> upload (altool) -> wait for VALID -> internal group "oz". upload=false stops after the verification.
 #
-# Never: review submission, external testers or groups, metadata, ITSAppUsesNonExemptEncryption.
+# Never: review submission, external testers or groups, ITSAppUsesNonExemptEncryption.
 name: TestFlight
 
 on:
@@ -79,7 +79,7 @@ jobs:
   testflight:
     name: Scope iOS -> internal TestFlight
     if: github.repository == 'ivanstarwars8/NetworkPlatform' && github.actor == github.repository_owner && inputs.rename_draft_only != true && (github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/testflight-'))
-    runs-on: macos-26
+    runs-on: macos-15-intel
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
@@ -98,7 +98,7 @@ jobs:
           flavour="${INPUT_FLAVOUR:-Dual}"
           case "$flavour" in Dual|XrayOnly) ;; *) echo "bad flavour '$flavour'"; exit 1 ;; esac
           { echo "version=$version"; echo "build=$build"; echo "upload=$upload"; echo "flavour=$flavour"; } >> "$GITHUB_OUTPUT"
-          echo "### Byk $version ($build), $flavour, upload=$upload" >> "$GITHUB_STEP_SUMMARY"
+          echo "### GO BULL Scope $version ($build), $flavour, upload=$upload" >> "$GITHUB_STEP_SUMMARY"
           echo "marketing $version build $build flavour $flavour upload=$upload"
 
       - name: Signing material (temporary keychain, ASC key)
@@ -138,9 +138,9 @@ jobs:
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
         run: python3 -I Tools/asc.py preflight --app "$ASC_APP_ID" --bundle-id "$APP_BUNDLE_ID" --version "${{ steps.v.outputs.version }}" --build "${{ steps.v.outputs.build }}"
 
-      # The only App ID write of the workflow: creates the Mihomo extension's bundle id and its capabilities when
+      # Dedicated IDs for the Mihomo extension and the widget, created only when
       # missing. Which App Groups it belongs to cannot be set through the ASC API; the next step checks the profile.
-      - name: Register the Mihomo extension bundle id
+      - name: Register Mihomo and widget bundle IDs
         if: steps.v.outputs.flavour == 'Dual'
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}

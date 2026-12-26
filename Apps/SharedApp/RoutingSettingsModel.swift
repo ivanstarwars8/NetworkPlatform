@@ -59,7 +59,11 @@ final class RoutingSettingsModel: ObservableObject {
         return base.appendingPathComponent("Routing", isDirectory: true)
     }
 
+    /// Includes changes to cached list content even when the entry count is unchanged.
+    private(set) var policyRevision: UInt64 = 0
+
     private func publish() {
+        policyRevision &+= 1
         guard let store = store else { return }
         #if os(iOS)
         configFiles = configurations?.files ?? []
