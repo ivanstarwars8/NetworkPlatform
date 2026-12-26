@@ -21,6 +21,7 @@ struct HTTPSProbeResult: Sendable {
     var chain: [CertificateSummary] = []
     var trusted: Bool?
     var trustFailure: String?
+    var urlErrorCode: Int?
     var error: String?
 }
 
@@ -30,9 +31,16 @@ final class HTTPSProbe: NSObject, URLSessionDataDelegate, @unchecked Sendable {
     private var continuation: CheckedContinuation<HTTPSProbeResult, Never>?
     private var finished = false
 
+    private let followsRedirects: Bool
+
+    private init(followsRedirects: Bool) {
+        self.followsRedirects = followsRedirects
+        super.init()
+    }
+
     /// Runs one request. Never throws: failures are described in the result.
-    static func run(_ url: URL) async -> HTTPSProbeResult {
-        let probe = HTTPSProbe()
+    static func run(_ url: URL, followsRedirects: Bool = true) async -> HTTPSProbeResult {
+        let probe = HTTPSProbe(followsRedirects: followsRedirects)
         let configuration = URLSessionConfiguration.ephemeral
         configuration.timeoutIntervalForRequest = HTTPProbeLimits.timeout
         configuration.timeoutIntervalForResource = HTTPProbeLimits.timeout
@@ -57,6 +65,15 @@ final class HTTPSProbe: NSObject, URLSessionDataDelegate, @unchecked Sendable {
     }
 
     // MARK: Delegate
+
+    func urlSession(
+        _ session: URLSession,
+        task: URLSessionTask,
+        willPerformHTTPRedirection response: HTTPURLResponse,
+        newRequest request: URLRequest
+    ) async -> URLRequest? {
+        followsRedirects ? request : nil
+    }
 
     // The async forms of the challenge and response callbacks: they match the Objective-C requirements
     // whatever Sendable annotations the SDK gives the completion handlers.
@@ -146,6 +163,7 @@ final class HTTPSProbe: NSObject, URLSessionDataDelegate, @unchecked Sendable {
         if let error = error as NSError? {
             let cancelledByLimit = error.domain == NSURLErrorDomain && error.code == NSURLErrorCancelled && result.truncated
             if !cancelledByLimit {
+                if error.domain == NSURLErrorDomain { result.urlErrorCode = error.code }
                 result.error = Self.describe(error)
             }
         }
@@ -162,7 +180,7 @@ final class HTTPSProbe: NSObject, URLSessionDataDelegate, @unchecked Sendable {
         switch error.code {
         case NSURLErrorTimedOut: return "Сервер не ответил за \(Int(HTTPProbeLimits.timeout)) с."
         case NSURLErrorCannotFindHost, NSURLErrorDNSLookupFailed: return "Имя узла не разрешилось. Проверьте адрес."
-        case NSURLErrorCannotConnectToHost: return "Соединение отклонено: на порту никто не слушает."
+        case NSURLErrorCannotConnectToHost: return "Не удалось установить соединение. Точная причина неизвестна."
         case NSURLErrorNotConnectedToInternet: return "Нет подключения к сети."
         case NSURLErrorSecureConnectionFailed: return "Не удалось установить TLS-соединение."
         case NSURLErrorServerCertificateUntrusted, NSURLErrorServerCertificateHasBadDate,

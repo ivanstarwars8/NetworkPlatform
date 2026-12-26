@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
-const file = process.argv[2] || '/mnt/data/GO-BULL-Scope-Providers.html';
+const file = process.argv[2] || '/mnt/data/Go-Bull-Smart-Engine.html';
 
 async function run() {
   const local = require('@sparticuz/chromium');
@@ -18,6 +18,9 @@ async function run() {
     page.on('request', request => { if (!request.url().startsWith('file:')) requests.push(request.url()); });
     page.on('pageerror', e => errors.push(e.message));
     await page.goto(pathToFileURL(path.resolve(file)).href);
+    assert.equal(await page.evaluate(()=>document.querySelectorAll("[id]").length === new Set([...document.querySelectorAll("[id]")].map(el=>el.id)).size), true);
+    assert.match(await page.textContent("#source-info"), /Subscription-Userinfo/);
+    assert.match(await page.textContent("#suggestions"), /Smart-Test-URL/);
     assert.deepEqual(errors, []);
     assert.deepEqual(await page.evaluate(()=>[...document.links].filter(a=>!a.download && (!a.hash || !document.getElementById(a.hash.slice(1)))).map(a=>a.href)),[]);
     const check = (args, fn) => page.evaluate(fn,args);
@@ -54,7 +57,7 @@ async function run() {
     assert.equal(await page.evaluate(()=>window.copied), expected);
     await page.click('#tab-html');
     await page.click('#grab');
-    assert.equal(await page.evaluate(()=>window.copied), '<a href="'+expected+'" rel="noreferrer">Открыть в GO BULL Scope</a>');
+    assert.equal(await page.evaluate(()=>window.copied), '<a href="'+expected+'" rel="noreferrer">Открыть в Go Bull Smart Engine</a>');
     await field.fill('https://user:secret@example.org/');
     assert.equal(await result.textContent(),'');
     assert.equal(await page.isDisabled('#grab'),true);

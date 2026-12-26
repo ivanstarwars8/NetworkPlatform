@@ -57,7 +57,7 @@ env:
   XRAY_EXT_BUNDLE_ID: com.gbnconnect.app.tun
   WIDGET_BUNDLE_ID: com.gbnconnect.app.scopewidget
   WATCH_BUNDLE_ID: com.gbnconnect.app.watchkitapp
-  WATCH_WIDGET_ID: com.gbnconnect.app.watchkitapp.complication
+  WATCH_WIDGET_ID: com.gbnconnect.app.watchkitapp.EngineTiles
   MIHOMO_EXT_BUNDLE_ID: com.gbnconnect.app.mihomo
   APP_GROUP: group.com.gbnconnect.app
   BETA_GROUP: oz

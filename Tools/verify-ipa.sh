@@ -97,7 +97,7 @@ if [[ "$want" == *ScopeWidget.appex* ]]; then
   watch="$app/Watch/EngineWatch.app"
   comp="$watch/PlugIns/EngineWatchWidget.appex"
   check_bundle "$watch" "$app_id.watchkitapp" EngineWatch
-  check_bundle "$comp" "$app_id.watchkitapp.complication" EngineWatchWidget
+  check_bundle "$comp" "$app_id.watchkitapp.EngineTiles" EngineWatchWidget
   [ "$(plutil -extract WKCompanionAppBundleIdentifier raw "$watch/Info.plist")" = "$app_id" ] || fail "wrong watch companion"
   watch_group="$(plutil -extract EngineWatchGroup raw "$watch/Info.plist")"
   for target in EngineWatch EngineWatchWidget; do

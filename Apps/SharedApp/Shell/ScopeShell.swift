@@ -2,6 +2,7 @@
 import SwiftUI
 import UIKit
 import WidgetKit
+import CoreSpotlight
 import ProfileLibrary
 
 final class ScopeDelegate: NSObject, UIApplicationDelegate {
@@ -21,6 +22,8 @@ struct ScopeShell: View {
     @AppStorage("scope.haptics") private var haptics = true
     @AppStorage("scope.autorotate") private var rotate = false
     @AppStorage("scope.widgetTools") private var widgetTools = true
+    @Environment(\.pendingEngineURL) private var pendingURL
+    @AppStorage("engine.index") private var indexEnabled = false
     @State private var tab = 0
     @State private var home: [String] = []
     @EnvironmentObject private var library: ProfileLibraryModel
@@ -55,6 +58,9 @@ struct ScopeShell: View {
                     .navigationDestination(for: String.self) { target in
                         switch target {
                         case "profiles": ProfilesScreen()
+                        case "smart": SmartConnectView()
+                        case "doctor": SmartDoctorView()
+                        case "session": SmartSessionView()
                         case "diagnostics": DiagnosticsView()
                         default: ToolboxScreen()
                         }
@@ -106,6 +112,21 @@ struct ScopeShell: View {
             Button("Закрыть", role: .cancel) {}
         } message: { Text("Запросите у источника новую ссылку на подписку.") }
         .onOpenURL(perform: openPage)
+        .onAppear {
+            if let url = pendingURL.wrappedValue {
+                pendingURL.wrappedValue = nil
+                openPage(url)
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .scopeFavorites)) { _ in
+            if indexEnabled { Task { try? await SmartIndex.update(enabled: true) } }
+        }
+        .onContinueUserActivity(CSSearchableItemActionType) { activity in
+            guard indexEnabled, let id = activity.userInfo?[CSSearchableItemActivityIdentifier] as? String,
+                  id.hasPrefix(SmartIndex.domain + ".") else { return }
+            home = ["smart"]
+            tab = 0
+        }
         #if targetEnvironment(simulator) && DEBUG
         .task {
             if !didPreview, let page = ProcessInfo.processInfo.environment["SCOPE_PREVIEW_PAGE"],
@@ -130,7 +151,7 @@ struct ScopeShell: View {
             provider = ProviderRequest(address: address)
             return
         }
-        guard let index = ["home":0,"config":1,"data":2,"settings":3,"profiles":0,"tools":0,"diagnostics":0][host]
+        guard let index = ["home":0,"smart":0,"doctor":0,"session":0,"config":1,"data":2,"settings":3,"profiles":0,"tools":0,"diagnostics":0][host]
         else { return }
         home = index == 0 && host != "home" ? [host] : []
         tab = index

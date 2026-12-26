@@ -125,3 +125,4 @@ table{font-size:14px;min-width:500px}.bar{padding:3px 5px 3px 10px}.bar .icon{di
 }
 @media(max-width:380px){#grab{width:100%}.switch{width:100%}.switch button{flex:1}}
 @media print{body{background:white;color:black}header,aside,.generator,button,.scope,.anchor,.hint,dialog,#notice{display:none!important}.layout{display:block;padding:0}.hero{padding:0}.hero p{width:auto}.chapter *{background:white!important;color:black!important}.chapter h2,.chapter h3{break-after:avoid}.snippet pre{white-space:pre-wrap;overflow-wrap:anywhere}.snippet,table{min-width:0;font-size:11px}.chapter:not(.generator){margin:18px 0;padding:12px 0}.hscroll,.snippet{overflow:visible}.hscroll tr,.snippet{break-inside:avoid}}
+@media(max-width:640px){.brand{font-size:clamp(14px,4.35vw,18px)}.logo{width:26px}.eyebrow{letter-spacing:.25px}.hero h1{font-size:clamp(23px,6.45vw,35px)}}

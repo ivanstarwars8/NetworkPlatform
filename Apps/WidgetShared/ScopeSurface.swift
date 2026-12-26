@@ -167,7 +167,13 @@ struct ScopeServerQuery: EntityStringQuery {
         }
     }
     func entities(for identifiers: [String]) async throws -> [ScopeServerEntity] {
-        catalog().filter { identifiers.contains($0.id) }
+        // A missing entity would turn a pinned widget into an unpinned power button after a
+        // subscription update. Preserve the old pseudonym and let the app reject the request.
+        let current = Dictionary(catalog().map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        return identifiers.compactMap { id in
+            guard id.utf8.count == 32, id.allSatisfy(\.isHexDigit) else { return nil }
+            return current[id] ?? ScopeServerEntity(id: id, label: "Выберите сервер заново")
+        }
     }
     func entities(matching string: String) async throws -> [ScopeServerEntity] {
         catalog().filter { $0.label.localizedCaseInsensitiveContains(string) }
@@ -192,7 +198,11 @@ struct ScopeCountryQuery: EntityStringQuery {
         return (favorites.sorted() + all.subtracting(favorites).sorted()).map { ScopeCountryEntity(id: $0) }
     }
     func entities(for identifiers: [String]) async throws -> [ScopeCountryEntity] {
-        catalog().filter { identifiers.contains($0.id) }
+        // Returning nil for a removed country would implicitly select the first favorite.
+        identifiers.compactMap { id in
+            guard id.utf8.count == 2, id.utf8.allSatisfy({ (65...90).contains($0) }) else { return nil }
+            return ScopeCountryEntity(id: id)
+        }
     }
     func entities(matching string: String) async throws -> [ScopeCountryEntity] {
         catalog().filter { item in

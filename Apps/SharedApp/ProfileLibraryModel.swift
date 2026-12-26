@@ -55,6 +55,7 @@ final class ProfileLibraryModel: ObservableObject {
     /// engine, and the server the engine reports as current (profile tag).
     @Published private(set) var running: RunningSelection?
     /// Why the last in-engine switch or measurement read failed; cleared by the next success.
+    @Published private(set) var smartResult: SmartCheckResult?
     @Published private(set) var selectionError: String?
 
     struct RunningSelection: Equatable {
@@ -346,6 +347,7 @@ final class ProfileLibraryModel: ObservableObject {
         do {
             let report = try await tunnel.queryGroups()
             guard self.running?.profileID == running.profileID else { return }
+            smartResult = report.smartResult
             if let measured = report.groups.first(where: { $0.tag == plan.measuredGroup }) {
                 let members = measured.members.map {
                     EngineMemberMeasurement(engineTag: $0.tag, alive: $0.alive, delayMilliseconds: $0.delayMilliseconds, lastTry: $0.lastTry)
@@ -358,6 +360,9 @@ final class ProfileLibraryModel: ObservableObject {
             if let automatic = plan.automaticMember, current == automatic {
                 current = report.groups.first { $0.tag == plan.measuredGroup }?.current
             }
+            if let smart = report.smartResult, smart.verified, choice(of: running.profileID) == .automatic {
+                current = smart.winner
+            }
             self.running?.currentTag = current.flatMap { plan.profileTag(ofEngineTag: $0) }
             self.running?.pinned = plan.automaticMember == nil ? selectionGroup?.pinned != nil : selectionGroup?.current != plan.automaticMember
             selectionError = nil
@@ -366,6 +371,17 @@ final class ProfileLibraryModel: ObservableObject {
         } catch {
             selectionError = "Замеры движка недоступны."
         }
+    }
+
+    func recheckSmart(tunnel: TunnelController) async {
+        guard let id = running?.profileID, choice(of: id) == .automatic else {
+            selectionError = "Сначала подключитесь в режиме «Авто»."
+            return
+        }
+        do {
+            try await tunnel.recheckSmart()
+            await refreshEngineMeasurements(tunnel: tunnel)
+        } catch { selectionError = "Подтвердите адрес в Smart Connect и переподключитесь в режиме «Авто»." }
     }
 
     /// The app's TCP connect test of a profile's servers, only while disconnected.
@@ -384,6 +400,7 @@ final class ProfileLibraryModel: ObservableObject {
 
     /// Forgets which start is running (the tunnel stopped).
     func tunnelStopped() {
+        smartResult = nil
         running = nil
         selectionError = nil
     }
@@ -551,7 +568,12 @@ final class ProfileLibraryModel: ObservableObject {
                 profileID: profile.id, engine: engine, plan: compiled.selectionPlan,
                 currentTag: currentTag, pinned: compiled.choice != .automatic
             )
-            let request = TunnelStartRequest(compiled: compiled)
+            var request = TunnelStartRequest(compiled: compiled)
+            #if os(iOS)
+            if compiled.choice == .automatic, let plan = compiled.selectionPlan {
+                request.smartCheck = SmartPreferences.plan(profile, selection: plan)
+            }
+            #endif
             let attempt = StartAttempt(
                 profileID: profile.id,
                 engine: engine,

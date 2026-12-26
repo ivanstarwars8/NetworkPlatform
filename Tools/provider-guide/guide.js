@@ -43,7 +43,7 @@ function update() {
   grab.querySelector('span').textContent = html ? 'Копировать HTML' : 'Копировать ссылку';
   try {
     const link = importLink(source.value);
-    output.textContent = html ? '<a href="' + link + '" rel="noreferrer">Открыть в GO BULL Scope</a>' : link;
+    output.textContent = html ? '<a href="' + link + '" rel="noreferrer">Открыть в Go Bull Smart Engine</a>' : link;
     output.hidden = false;
     warning.textContent = '';
     grab.disabled = false;

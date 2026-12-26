@@ -100,6 +100,11 @@ struct ConnectionScreen: View {
         .bykGroupedList()
         #if os(iOS)
         .listStyle(.plain)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            ThumbControl(showingImport: $showingImport)
+                .padding(.horizontal, 16).padding(.vertical, 7)
+                .background(Color.bykBackground.opacity(0.95))
+        }
         .navigationDestination(item: $tilePage) { $0.destination }
         .navigationTitle("Go Bull Smart Engine")
         .toolbar(.hidden, for: .navigationBar)

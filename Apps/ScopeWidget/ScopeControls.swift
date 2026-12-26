@@ -82,3 +82,22 @@ struct ScopeModeControl: ControlWidget {
         .description("Применить режим для профиля. При смене движка активный туннель переподключится.")
     }
 }
+
+@available(iOS 18.0, *)
+struct ScopeControlServer: ControlConfigurationIntent {
+    static let title: LocalizedStringResource = "Выбрать сервер"
+    @Parameter(title: "Сервер") var server: ScopeServerEntity?
+}
+
+@available(iOS 18.0, *)
+struct ScopeManualControl: ControlWidget {
+    var body: some ControlWidgetConfiguration {
+        AppIntentControlConfiguration(kind: "GoBullManual", intent: ScopeControlServer.self) { config in
+            ControlWidgetButton(action: ScopeSurfaceIntent(.server, id: config.server?.id)) {
+                Label(config.server?.label ?? "Выберите сервер", systemImage: "server.rack")
+            }
+        }
+        .displayName("Сервер вручную")
+        .description("Выберите конкретный сервер при настройке этой кнопки.")
+    }
+}

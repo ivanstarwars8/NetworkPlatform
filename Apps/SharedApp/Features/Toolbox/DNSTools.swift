@@ -292,7 +292,11 @@ struct DNSLeakTool: View {
             }
             check = DNSPathCheck(tunnelConnected: connected, tunnelResolvers: tunnelResolvers, systemResolvers: system, probe: probe)
             #if os(iOS)
-            if let check { ScopeJournal.shared.record(.dns, check.title) }
+            if let check {
+                ScopeJournal.shared.record(.dns, check.title)
+                UserDefaults.standard.set(check.title, forKey: "engine.lastLeak")
+                UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "engine.lastLeakAt")
+            }
             #endif
             running = false
         }

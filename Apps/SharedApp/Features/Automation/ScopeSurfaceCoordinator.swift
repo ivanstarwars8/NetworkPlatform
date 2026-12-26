@@ -18,6 +18,7 @@ enum ScopeSurfaceCoordinator {
     private static var pending: Task<Void, Never>?
     private static var previous: ScopeSurfaceSnapshot?
     private static var lastActivity: ScopeSessionAttributes.ContentState?
+    private static var activityValidUntil: Date = .distantPast
     private static var activitySync: Task<Void, Never>?
     private static var busy = false
     private static var attemptedActivity = false
@@ -161,7 +162,9 @@ enum ScopeSurfaceCoordinator {
         guard settings[1], let running = library.running, let profile = library.profile(running.profileID) else { return nil }
         let tag = running.currentTag ?? (profile.outbounds.count == 1 ? profile.outbounds.first?.tag : nil)
         guard let tag, let outbound = profile.outbound(tagged: tag) else { return nil }
-        let value = outbound.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let value = String(outbound.name.filter { character in
+            !character.unicodeScalars.allSatisfy { (0x1F1E6...0x1F1FF).contains($0.value) }
+        }).trimmingCharacters(in: .whitespacesAndNewlines)
         let allowed = CharacterSet.letters.union(.decimalDigits).union(CharacterSet(charactersIn: " -()"))
         guard (1...35).contains(value.count), value.unicodeScalars.allSatisfy(allowed.contains),
               !value.localizedCaseInsensitiveContains(outbound.server.host),
@@ -184,7 +187,9 @@ enum ScopeSurfaceCoordinator {
                 for item in existing { await item.end(nil, dismissalPolicy: .immediate) }
                 return
             }
-            if lastActivity == next, !existing.isEmpty, existing.allSatisfy({ $0.activityState != .stale }) { return }
+            if lastActivity == next, !existing.isEmpty,
+               activityValidUntil > Date().addingTimeInterval(state.phase.validity / 3),
+               existing.allSatisfy({ $0.activityState != .stale }) { return }
             let content = ActivityContent(state: next, staleDate: state.validUntil)
             if let current = existing.first {
                 await current.update(content)
@@ -197,6 +202,7 @@ enum ScopeSurfaceCoordinator {
                     attemptedActivity = true
                 } catch { return }
             }
+            activityValidUntil = state.validUntil
             lastActivity = next
         }
     }
@@ -272,6 +278,12 @@ enum ScopeSurfaceCoordinator {
 
     private static func choose(_ choice: ServerChoice, profile id: UUID) async throws {
         let live = library.switchesLive(id, tunnel: tunnel)
+        if tunnel.phase == .connected, let running = library.running, running.profileID == id,
+           let profile = library.profile(id) {
+            if profile.outbounds.count == 1 { return }
+            if case let .server(tag) = choice, running.pinned, running.currentTag == tag { return }
+            if choice == .automatic, !running.pinned { return }
+        }
         if !live && tunnel.phase == .connected { try await stopForSwitch() }
         guard let profile = library.profile(id) else { throw ScopeSurfaceError.unavailableServer }
         if library.selectedProfileID != id { library.select(id) }

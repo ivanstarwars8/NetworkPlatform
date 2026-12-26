@@ -11,6 +11,7 @@ struct ScopeBundle: WidgetBundle {
             ScopePowerControl()
             ScopeCountryControl()
             ScopeAutomaticControl()
+            ScopeManualControl()
             ScopeModeControl()
         }
     }

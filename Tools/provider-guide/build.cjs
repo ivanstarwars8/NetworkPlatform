@@ -19,6 +19,7 @@ md.renderer.rules.table_open = () => '<div class="hscroll" tabindex="0"><table>'
 md.renderer.rules.table_close = () => '</table></div>';
 const topics = [
   ['start','Быстрый старт'], ['integration','Личный кабинет'], ['http','HTTP и заголовки'],
+  ['source-info','Карточка источника'], ['suggestions','Рекомендации'],
   ['formats','Форматы и схемы'], ['limits','Лимиты'], ['refresh','Обновления'],
   ['curl','Проверка с curl'], ['diagnostics','Диагностика'], ['checklist','Чек-лист'],
   ['try-config','Проверка настройки'], ['conf','Формат .conf'], ['modules','Списки модулей']
@@ -72,6 +73,6 @@ const guide = read('guide.html')
   .replace('<!--NAV-->', () => menu.join('\n'))
   .replace('<!--CONTENT-->', () => articles.join('\n'));
 if (/(?:href|src)="(?!#|data:)/i.test(guide.split('<script>')[0])) throw Error('Unexpected nonlocal link');
-const file = process.argv[2] || '/mnt/data/GO-BULL-Scope-Providers.html';
+const file = process.argv[2] || '/mnt/data/Go-Bull-Smart-Engine.html';
 fs.writeFileSync(file, guide);
 console.log('Generated', file, Buffer.byteLength(guide), 'bytes');

@@ -1,4 +1,4 @@
-# Автономное руководство GO BULL Scope
+# Автономное руководство Go Bull Smart Engine
 
 `build.cjs` читает документы из `Documentation/Providers`, добавляет стили, генератор, поиск и оба примера файлов. Результат — один HTML-файл. Он открывается с диска в браузере с JavaScript и не запрашивает внешние ресурсы. Значение URL не добавляется в поиск или адрес страницы. Скопированная ссылка содержит адрес подписки целиком.
 
@@ -12,7 +12,7 @@ export TMPDIR="$work"
 export NODE_PATH="$work/node_modules"
 npm install --prefix "$work" --cache "$work/cache" --no-fund --no-audit \
   markdown-it@15.2.1 playwright-core@1.66.1 @sparticuz/chromium@158.0.1
-out="$work/GO-BULL-Scope-Providers.html"
+out="$work/Go-Bull-Smart-Engine.html"
 node Tools/provider-guide/build.cjs "$out"
 node Tools/provider-guide/test.cjs "$out"
 ```

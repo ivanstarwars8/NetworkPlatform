@@ -381,7 +381,7 @@ targets:
     settings:
       base:
         PRODUCT_NAME: EngineWatchWidget
-        PRODUCT_BUNDLE_IDENTIFIER: $(NP_BUNDLE_ID_PREFIX).watchkitapp.complication
+        PRODUCT_BUNDLE_IDENTIFIER: $(NP_BUNDLE_ID_PREFIX).watchkitapp.EngineTiles
         INFOPLIST_FILE: EngineWatchWidget/Info.plist
         GENERATE_INFOPLIST_FILE: NO
         CODE_SIGN_ENTITLEMENTS: EngineWatchWidget/EngineWatchWidget.entitlements

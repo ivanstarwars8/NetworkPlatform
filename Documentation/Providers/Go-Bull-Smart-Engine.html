@@ -6,7 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
-<title>Для провайдеров · GO BULL Scope</title>
+<title>Для интеграторов · Go Bull Smart Engine</title>
 <style>:root{color-scheme:dark;--bg:#0b0b0c;--panel:#161617;--ink:#f7f6f5;--muted:#adaaad;--orange:#ffb574;--line:#303032;--code:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;--head:72px}
 *{box-sizing:border-box}
 html{scroll-padding-top:calc(var(--head) + 22px);background:var(--bg)}
@@ -134,6 +134,7 @@ table{font-size:14px;min-width:500px}.bar{padding:3px 5px 3px 10px}.bar .icon{di
 }
 @media(max-width:380px){#grab{width:100%}.switch{width:100%}.switch button{flex:1}}
 @media print{body{background:white;color:black}header,aside,.generator,button,.scope,.anchor,.hint,dialog,#notice{display:none!important}.layout{display:block;padding:0}.hero{padding:0}.hero p{width:auto}.chapter *{background:white!important;color:black!important}.chapter h2,.chapter h3{break-after:avoid}.snippet pre{white-space:pre-wrap;overflow-wrap:anywhere}.snippet,table{min-width:0;font-size:11px}.chapter:not(.generator){margin:18px 0;padding:12px 0}.hscroll,.snippet{overflow:visible}.hscroll tr,.snippet{break-inside:avoid}}
+@media(max-width:640px){.brand{font-size:clamp(14px,4.35vw,18px)}.logo{width:26px}.eyebrow{letter-spacing:.25px}.hero h1{font-size:clamp(23px,6.45vw,35px)}}
 </style>
 </head>
 <body>
@@ -150,7 +151,7 @@ table{font-size:14px;min-width:500px}.bar{padding:3px 5px 3px 10px}.bar .icon{di
 <button id="menu" aria-label="Оглавление" aria-expanded="false" aria-controls="toc"><svg class="icon"><use href="#bars"/></svg></button>
 <a class="brand" href="#top">
 <svg class="logo" aria-hidden="true" viewBox="0 0 42 36"><path fill="currentColor" d="M1 1c1 7 6 10 14 10h12c8 0 13-3 14-10 2 9-3 15-10 17l-3 9-7 7-7-7-3-9C4 16-1 10 1 1Z"/><path fill="#101010" d="m12 16 7 3v3l-4-1zm18 0-7 3v3l4-1zM18 26h6l-3 3z"/></svg>
-GO BULL <span>Scope</span></a>
+Go Bull <span>Smart Engine</span></a>
 <span class="separator">Руководство</span>
 <button id="find" aria-label="Искать по руководству"><svg class="icon"><use href="#magnify"/></svg><span>Поиск по руководству</span><kbd> / </kbd></button>
 </div></header>
@@ -163,6 +164,8 @@ GO BULL <span>Scope</span></a>
 <a href="#integration"><span>Личный кабинет</span></a>
 <p>Подписки</p>
 <a href="#http"><span>HTTP и заголовки</span></a>
+<a href="#source-info"><span>Карточка источника</span></a>
+<a href="#suggestions"><span>Рекомендации</span></a>
 <a href="#formats"><span>Форматы и схемы</span></a>
 <a href="#limits"><span>Лимиты</span></a>
 <a href="#refresh"><span>Обновления</span></a>
@@ -200,8 +203,8 @@ GO BULL <span>Scope</span></a>
 <circle cx="-22" cy="-32" r="2" fill="#fff"/>
 <path d="M60-40 98-78H147M-44 16-90 62h-60" stroke-opacity=".7"/>
 </g></g></svg>
-<div class="eyebrow">GO BULL SCOPE <i></i> iOS &amp; iPadOS</div>
-<h1>Для провайдеров</h1>
+<div class="eyebrow">GO BULL SMART ENGINE <i></i> iOS &amp; iPadOS</div>
+<h1>Для интеграторов</h1>
 <p>Создайте ссылку для личного кабинета, настройте выдачу подписок и проверьте маршруты.</p>
 </div>
 <section class="chapter generator" id="generator">
@@ -253,7 +256,7 @@ GO BULL <span>Scope</span></a>
 <section class="chapter" id="start"><h2>Быстрый старт<a class="anchor" aria-label="Ссылка на раздел" href="#start">#</a></h2><ol>
 <li>Создайте тестовый URL вида <code>https://example.org/sub/demo-001</code>. Верните по нему полный список в UTF-8, по одной ссылке на строку.</li>
 <li>На iPhone откройте «Главная» → «+». Вставьте адрес, нажмите «Добавить» и проверьте отчёт импорта.</li>
-<li>Откройте «Главная» → «Профили». Найдите профиль по имени хоста, проверьте число серверов и доступные движки.</li>
+<li>Откройте «Главная» → «Профили». Найдите профиль по названию или хосту, проверьте число серверов и доступные движки.</li>
 <li>Измените один сервер на стенде. В настройках подписки нажмите «Обновить сейчас» и проверьте результат.</li>
 </ol>
 <p>Все примеры содержат вымышленные реквизиты. Домены <code>example.org</code> и его поддомены обозначают ваш стенд. Примеры подходят для проверки разбора текста. Для проверки соединения нужны собственные узлы с действующими сертификатами и тестовыми учётными данными.</p>
@@ -273,7 +276,7 @@ trojan://demo-only@b.example.org:443?security=tls&amp;sni=b.example.org#Node%20B
 <div class="snippet"><div class="bar"><span>TEXT</span><button type="button" class="take" aria-label="Скопировать пример"><svg aria-hidden="true" class="icon"><use href="#copy"/></svg>Копировать</button></div><pre tabindex="0"><code>https://example.org/sub/demo-001</code></pre></div><p>На вкладке «Главная» пользователь нажимает значок сканера, разрешает доступ к камере и подтверждает импорт. На устройствах без поддержки сканера доступна кнопка «+». Вкладка «Конфигурация» имеет отдельный сканер для маршрутов и DNS.</p>
 <p>Подписка даёт доступ к реквизитам серверов. Генерируйте QR-код в своей системе, избегайте сторонних сервисов генерации QR и скрывайте URL в аналитике и журналах доступа.</p>
 <h3>Кнопка импорта с версии 0.2.1</h3>
-<p>В сборке <strong>0.2.0 (421)</strong> используйте QR-код или копирование. Для клиента с поддержкой импорта по ссылке добавьте отдельную кнопку «Открыть в GO BULL Scope». Приложение запросит подтверждение пользователя до загрузки. Подключение пользователь запускает отдельно.</p>
+<p>В сборке <strong>0.2.0 (421)</strong> используйте QR-код или копирование. Для клиента с поддержкой импорта по ссылке добавьте отдельную кнопку «Открыть в Go Bull Smart Engine». Приложение запросит подтверждение пользователя до загрузки. Подключение пользователь запускает отдельно.</p>
 <div class="snippet"><div class="bar"><span>TEXT</span><button type="button" class="take" aria-label="Скопировать пример"><svg aria-hidden="true" class="icon"><use href="#copy"/></svg>Копировать</button></div><pre tabindex="0"><code>gobullscope://import?url=https%3A%2F%2Fexample.org%2Fsub%2Fdemo-001</code></pre></div><div class="hscroll" tabindex="0"><table><thead>
 <tr>
 <th>Элемент</th>
@@ -304,13 +307,13 @@ trojan://demo-only@b.example.org:443?security=tls&amp;sni=b.example.org#Node%20B
 </tbody>
 </table></div><p>Сначала подготовьте корректный ASCII-адрес. Для международного имени используйте Punycode. Пробелы и кириллицу в пути или параметрах закодируйте заранее. Управляющие символы и обратные косые черты запрещены даже после декодирования.</p>
 <p>Пример для страницы, где пользователь уже вошёл в личный кабинет. Замените значение <code>subscription</code> адресом из своей системы. Для веб-интерфейса приложение открывается по явному нажатию.</p>
-<div class="snippet"><div class="bar"><span>HTML</span><button type="button" class="take" aria-label="Скопировать пример"><svg aria-hidden="true" class="icon"><use href="#copy"/></svg>Копировать</button></div><pre tabindex="0"><code>&lt;a id=&quot;open-scope&quot; rel=&quot;noreferrer&quot;&gt;Открыть в GO BULL Scope&lt;/a&gt;
+<div class="snippet"><div class="bar"><span>HTML</span><button type="button" class="take" aria-label="Скопировать пример"><svg aria-hidden="true" class="icon"><use href="#copy"/></svg>Копировать</button></div><pre tabindex="0"><code>&lt;a id=&quot;open-smart-engine&quot; rel=&quot;noreferrer&quot;&gt;Открыть в Go Bull Smart Engine&lt;/a&gt;
 &lt;script&gt;
   const subscription = &quot;https://example.org/sub/demo-001?group=mobile&amp;lang=ru&quot;;
   const encoded = encodeURIComponent(subscription).replace(
     /[!'()*]/g, c =&gt; &quot;%&quot; + c.charCodeAt(0).toString(16).toUpperCase()
   );
-  document.getElementById(&quot;open-scope&quot;).href =
+  document.getElementById(&quot;open-smart-engine&quot;).href =
     &quot;gobullscope://import?url=&quot; + encoded;
 &lt;/script&gt;</code></pre></div><p><strong>Проверьте, кому доступна ссылка.</strong> Кодирование сохраняет персональный токен в открытом виде. В iOS несколько приложений могут зарегистрировать одну схему. Какое приложение откроется в таком случае, не гарантируется. Если важно исключить передачу ссылки стороннему приложению, покажите исходный HTTPS-адрес в личном кабинете для импорта через встроенный сканер. Для кнопки используйте отдельный отзывной токен с минимальными правами. Источник — Apple, Defining a custom URL scheme for your app.</p>
 <p>Внешний параметр кодируется один раз. Если во внутреннем URL уже есть <code>%2F</code>, он превращается в <code>%252F</code> и после разбора снова становится <code>%2F</code>. Знаки <code>?</code>, <code>&amp;</code>, <code>=</code> и <code>+</code> внутреннего URL превращаются в <code>%3F</code>, <code>%26</code>, <code>%3D</code> и <code>%2B</code>. Для примера выше получится следующая строка.</p>
@@ -396,7 +399,7 @@ trojan://demo-only@b.example.org:443?security=tls&amp;sni=b.example.org#Node%20B
 </tr>
 </tbody>
 </table></div><p>Имена заголовков ответа сравниваются без учёта регистра. При первом запросе клиент не передаёт условных заголовков. При обновлении он передаёт оба валидатора, если оба сохранены. Новый успешный ответ с телом заменяет прежнюю пару, в том числе если один из заголовков исчез.</p>
-<p>Клиент подписок не добавляет специальные идентификаторы устройства, HWID, номер установки или пользовательский заголовок авторизации. Заголовки <code>Profile-Title</code>, <code>Profile-Update-Interval</code>, <code>Subscription-Userinfo</code>, <code>Support-URL</code> и <code>Profile-Web-Page-URL</code> не управляют интерфейсом этой версии. Имя профиля берётся из хоста URL. Период обновления выбирает пользователь.</p>
+<p>Клиент подписок не добавляет специальные идентификаторы устройства, HWID, номер установки или пользовательский заголовок авторизации. С версии 0.3.0 клиент принимает сведения об источнике и предлагает пользователю выбрать рекомендованные настройки.</p>
 <h3>Условное обновление</h3>
 <div class="snippet"><div class="bar"><span>HTTP</span><button type="button" class="take" aria-label="Скопировать пример"><svg aria-hidden="true" class="icon"><use href="#copy"/></svg>Копировать</button></div><pre tabindex="0"><code>GET /sub/demo-001 HTTP/1.1
 Host: example.org
@@ -437,6 +440,137 @@ ETag: &quot;demo-001-v1&quot;</code></pre></div><p>При изменении в�
 </tr>
 </tbody>
 </table></div><p><strong>Отзыв доступа.</strong> Ответы <code>401</code>, <code>403</code> и <code>410</code> останавливают обновление. Уже импортированный профиль остаётся на устройстве. Для прекращения доступа отключите соответствующие учётные данные на самих узлах.</p>
+</section>
+<section class="chapter" id="source-info"><h2>Карточка источника подписки<a class="anchor" aria-label="Ссылка на раздел" href="#source-info">#</a></h2><p>С версии 0.3.0 источник подписки может сообщить название, срок, остаток трафика и контакты. Приложение хранит эти сведения вместе с профилем. Они доступны на экране «Источник подписки». Пользователь видит настоящий хост подписки рядом с названием.</p>
+<h3>Минимальный ответ с данными источника</h3>
+<p>В этом примере имя — «Пример», расход — 3 ГиБ из 10 ГиБ, срок действия — до 1 января 2030 года по UTC. Интервал в шесть часов и движок Mihomo требуют отдельного подтверждения.</p>
+<div class="snippet"><div class="bar"><span>HTTP</span><button type="button" class="take" aria-label="Скопировать пример"><svg aria-hidden="true" class="icon"><use href="#copy"/></svg>Копировать</button></div><pre tabindex="0"><code>HTTP/1.1 200 OK
+Content-Type: text/plain; charset=utf-8
+Cache-Control: private, no-store
+Profile-Title: base64:0J/RgNC40LzQtdGA
+Profile-Description: Network tests
+Subscription-Userinfo: upload=1073741824; download=2147483648; total=10737418240; expire=1893456000
+Profile-Update-Interval: 6
+Profile-Web-Page-URL: https://example.org/account
+Support-URL: https://example.org/support
+Announce: Maintenance on Sunday
+Announce-URL: https://example.org/updates
+Smart-Engine: mihomo
+Smart-Country: DE
+Smart-Test-Method: CONNECT
+Smart-Test-URL: https://probe.example.org/scope-probe
+Smart-Configuration-URL: https://example.org/example.conf
+Connection: close
+
+trojan://demo-only@a.example.org:443?security=tls&amp;sni=a.example.org#Node%20A</code></pre></div><h3>Передача параметров</h3>
+<p>Для статического файла можно записать настройки в комментариях перед первой ссылкой. Содержимое можно целиком закодировать в Base64. Используйте адрес HTTPS, чтобы приложение знало источник настроек. При разовой вставке списка без адреса карточка не создаётся.</p>
+<div class="snippet"><div class="bar"><span>TEXT</span><button type="button" class="take" aria-label="Скопировать пример"><svg aria-hidden="true" class="icon"><use href="#copy"/></svg>Копировать</button></div><pre tabindex="0"><code>#profile-title: Пример
+#subscription-userinfo: upload=0; download=1024; total=0; expire=0
+#announce: Работы завершены
+#support-url: https://example.org/support
+#smart-engine: auto
+trojan://demo-only@a.example.org:443?security=tls#Node%20A</code></pre></div><p>Имена полей сравниваются без учёта регистра. HTTP-заголовок имеет приоритет над одноимённым комментарием. Передавайте одно значение на поле. Для директив в теле действуют ограничения в 64 КиБ на вступление и 8 192 байта на строку. Размещайте их с начала файла, до первой строки с сервером.</p>
+<p>Текст можно передать прямо или с префиксом <code>base64:</code> от UTF-8. Для заголовков с кириллицей выбирайте второй вариант. В строке <code>Profile-Title</code> после декодирования первая строка задаёт название, следующие — описание. Отдельный <code>Profile-Description</code> имеет приоритет над описанием в названии.</p>
+<div class="hscroll" tabindex="0"><table><thead>
+<tr>
+<th>Поле</th>
+<th>Содержание</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Profile-Title</code></td>
+<td>Название до 80 символов. Запасные варианты — <code>Subscription-Name</code>, затем <code>filename</code> из заголовка <code>Content-Disposition</code>, затем хост подписки</td>
+</tr>
+<tr>
+<td><code>Profile-Description</code></td>
+<td>Описание до 512 символов</td>
+</tr>
+<tr>
+<td><code>Subscription-Userinfo</code></td>
+<td>Неотрицательные целые значения через точку с запятой. <code>upload</code> и <code>download</code> — байты, их сумма даёт расход. <code>total</code> — лимит в байтах, ноль означает отсутствие лимита. <code>expire</code> — время Unix в секундах, ноль означает отсутствие срока</td>
+</tr>
+<tr>
+<td><code>Profile-Web-Page-URL</code></td>
+<td>Адрес личного кабинета или сайта. Запасное поле — <code>Homepage</code></td>
+</tr>
+<tr>
+<td><code>Support-URL</code></td>
+<td>Страница поддержки</td>
+</tr>
+<tr>
+<td><code>Announce</code> и <code>Announce-URL</code></td>
+<td>Объявление до 512 символов и необязательная ссылка на подробности</td>
+</tr>
+<tr>
+<td><code>Smart-Country</code></td>
+<td>Две латинские буквы кода страны. Флаг или метка вида <code>[DE]</code> в имени узла имеет приоритет. Это подсказка источника без проверки физического расположения</td>
+</tr>
+</tbody>
+</table></div><p>При успешном обновлении с телом отправляйте полный набор актуальных полей. Пропущенные поля исчезают. Имя пользователя, заданное вручную вместо прежнего названия, сохраняется. Ответ <code>304</code> может обновить переданные значения <code>Subscription-Userinfo</code>. Остальные параметры и список серверов сохраняются. В случае ошибки остаются предыдущие данные. Клиент не отключает доступ по счётчику трафика или дате.</p>
+<h3>Сообщения и кнопки</h3>
+<p>Передавайте баннеры в HTTP-заголовках. Для каждого баннера задайте текст до 256 символов. Подпись кнопки может содержать до 60 символов. Приложение показывает домен назначения и просит подтвердить переход. При отсутствии ссылки показывается только текст.</p>
+<div class="snippet"><div class="bar"><span>HTTP</span><button type="button" class="take" aria-label="Скопировать пример"><svg aria-hidden="true" class="icon"><use href="#copy"/></svg>Копировать</button></div><pre tabindex="0"><code>Banner-Text: New test regions available
+Banner-Button-Text: Details
+Banner-Button-URL: https://example.org/regions
+Expiry-Banner-Text: Check your access period
+Expiry-Banner-Button-Text: My account
+Expiry-Banner-Button-URL: https://example.org/account</code></pre></div><p>Для ссылок допустимы также <code>Banner-URL</code> и <code>Expiry-Banner-URL</code>. Сообщение с префиксом <code>Expiry-</code> появляется в последние 72 часа перед датой <code>expire</code> и после истечения срока.</p>
+</section>
+<section class="chapter" id="suggestions"><h2>Рекомендации и согласие<a class="anchor" aria-label="Ссылка на раздел" href="#suggestions">#</a></h2><p>Рекомендации можно отправлять заголовками или комментариями. Пользователь выбирает каждое изменение отдельно. Даже после принятия рекомендации новое значение при следующем обновлении не применяется автоматически.</p>
+<div class="hscroll" tabindex="0"><table><thead>
+<tr>
+<th>Поле</th>
+<th>Допустимые значения</th>
+<th>Действие после подтверждения</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Profile-Update-Interval</code></td>
+<td>От 1 до 168 часов, целое число</td>
+<td>Меняет график одной подписки. При первой загрузке по умолчанию действует суточный интервал</td>
+</tr>
+<tr>
+<td><code>Smart-Engine</code></td>
+<td><code>auto</code>, <code>xray</code>, <code>mihomo</code></td>
+<td>Предпочтение для одного профиля после отключения туннеля. Для явного выбора требуется полная поддержка профиля движком</td>
+</tr>
+<tr>
+<td><code>Smart-Test-Method</code></td>
+<td><code>CONNECT</code> или <code>TLS</code>. Поддерживается также <code>Ping-Type: tcp</code> для CONNECT</td>
+<td>Меняет метод ручной проверки серверов во всём приложении</td>
+</tr>
+<tr>
+<td><code>Smart-Test-URL</code></td>
+<td>HTTPS-адрес тестового файла без строки запроса</td>
+<td>Предлагает адрес для проверки при автоматическом выборе узла. Использование требует отдельного согласия</td>
+</tr>
+<tr>
+<td><code>Smart-Configuration-URL</code></td>
+<td>HTTPS-адрес файла <code>.conf</code></td>
+<td>Загружает отдельную копию. Пользователь проверяет маршруты и DNS, затем выбирает файл вручную</td>
+</tr>
+</tbody>
+</table></div><p>Для кнопок и рекомендованных адресов используйте ссылки до 2 048 байт, начинающиеся с <code>https://</code>, с полным доменным именем в ASCII и стандартным портом 443. Уберите данные пользователя и фрагмент. IP-адреса, локальные имена и управляющие символы отклоняются. Клиент показывает текст без выполнения HTML или скриптов. Никогда не включайте пароли и токены в отображаемые поля.</p>
+<p>Передача заголовков не даёт прав администратора. Клиент не выполняет скрытых команд подключения, переноса адреса подписки, запуска скриптов или выдачи идентификатора устройства. Для смены адреса выдайте новую ссылку и предложите пользователю импортировать её.</p>
+<h3>Контракт проверочного адреса</h3>
+<p>Укажите <code>Smart-Test-URL: https://probe.example.org/scope-probe</code> без параметров запроса. Для каждой попытки приложение добавляет собственный <code>nonce</code> — случайную строку из 32 шестнадцатеричных символов. Серверу нужна динамическая обработка этой строки. Статический файл без специального заголовка не пройдёт проверку.</p>
+<div class="snippet"><div class="bar"><span>HTTP</span><button type="button" class="take" aria-label="Скопировать пример"><svg aria-hidden="true" class="icon"><use href="#copy"/></svg>Копировать</button></div><pre tabindex="0"><code>GET /scope-probe?nonce=0123456789abcdef0123456789abcdef HTTP/1.1
+Host: probe.example.org
+Accept-Encoding: identity
+Cache-Control: no-store, no-cache</code></pre></div><p>Ответ должен использовать HTTP/1.1 через HTTPS с корректным сертификатом, TLS 1.2 или новее. Пример заголовков для запроса выше приведён без двоичного тела.</p>
+<div class="snippet"><div class="bar"><span>HTTP</span><button type="button" class="take" aria-label="Скопировать пример"><svg aria-hidden="true" class="icon"><use href="#copy"/></svg>Копировать</button></div><pre tabindex="0"><code>HTTP/1.1 200 OK
+Content-Type: application/octet-stream
+Content-Length: 65536
+Cache-Control: no-store
+X-Probe-Nonce: 0123456789abcdef0123456789abcdef
+Connection: close</code></pre></div><ol>
+<li>Проверьте формат единственного значения <code>nonce</code>. Верните его без изменений ровно в одном заголовке <code>X-Probe-Nonce</code>. Каждый запрос получает своё значение.</li>
+<li>Передайте ровно 65 536 байт тела. Нужен явный <code>Content-Length</code>. Исключите <code>Transfer-Encoding</code>, сжатие, перенаправления, авторизацию, cookies и кэширование на промежуточных узлах.</li>
+<li>Проверьте ответ на двух разных значениях <code>nonce</code>. Неверное значение, отсутствие <code>no-store</code>, ответ <code>3xx</code> или короткое тело указывают на несоблюдение условий проверки. Такие результаты сами по себе не доказывают недоступность узла.</li>
+</ol>
+<p>Исключите персональные токены и идентификаторы из пути. После согласия пользователя тестовый сервер увидит сетевой адрес, с которого приходит запрос.</p>
 </section>
 <section class="chapter" id="formats"><h2>Формат списка серверов<a class="anchor" aria-label="Ссылка на раздел" href="#formats">#</a></h2><p>Клиент принимает два представления одного списка.</p>
 <ul>
@@ -546,7 +680,7 @@ ETag: &quot;demo-001-v1&quot;</code></pre></div><p>При изменении в�
 </tbody>
 </table></div><p>При превышении лимита строк приложение обрабатывает начало списка и отмечает усечение в отчёте первого импорта. Не рассчитывайте на 5 000 одновременно работающих узлов. Допустимый размер ответа и доступная память расширения на устройстве ограничивают профиль независимо.</p>
 </section>
-<section class="chapter" id="refresh"><h2>Обновление и сохранение правок<a class="anchor" aria-label="Ссылка на раздел" href="#refresh">#</a></h2><p>Пользователь выбирает режим «Только вручную», каждые 6 часов, каждые 12 часов или раз в сутки. Для новой подписки действует суточный интервал. Восстановленные из архива подписки переходят в ручной режим.</p>
+<section class="chapter" id="refresh"><h2>Обновление и сохранение правок<a class="anchor" aria-label="Ссылка на раздел" href="#refresh">#</a></h2><p>Кроме рекомендуемых интервалов, пользователь может выбрать режим «Только вручную», каждые 6 часов, каждые 12 часов или раз в сутки. Для новой подписки действует суточный интервал. Восстановленные из архива подписки переходят в ручной режим.</p>
 <p>Приложение отсчитывает интервал от последнего успешного обновления и проверяет срок при запуске. На iOS оно также запрашивает фоновое выполнение. Система определяет фактическое время, поэтому публикацию изменений нельзя привязывать к гарантированной минуте загрузки. Для немедленной проверки используйте «Обновить сейчас».</p>
 <ul>
 <li>При слиянии приложению важны протокол, хост без учёта регистра и порт. Повторяющиеся сочетания различаются по порядку появления. Для одинаковых адресов сохраняйте порядок между выпусками.</li>
@@ -616,8 +750,8 @@ curl --silent --show-error --max-time 60 --dump-header - --output /dev/null &quo
 <li>Отзовите тестовый токен и доступ на самих узлах. Проверьте, что выдача недоступна, а сохранённые реквизиты больше не работают.</li>
 </ol>
 </section>
-<section class="chapter" id="config"><h2>Конфигурации и модули GO BULL Scope<a class="anchor" aria-label="Ссылка на раздел" href="#config">#</a></h2><p>Подписка добавляет серверы. Конфигурация задаёт маршруты и DNS для выбранного профиля. Модуль добавляет в конфигурацию список доменов и сетей с общим действием. Для каждого ресурса дайте пользователю отдельную ссылку HTTPS. Используйте адрес самого файла без HTML, страницы входа и промежуточных перенаправлений.</p>
-<div class="snippet"><div class="bar"><span>example.conf</span><a class="download" download="example.conf" href="data:application/octet-stream;base64,IyBHTyBCVUxMIFNjb3BlCltHZW5lcmFsXQpkbnMtc2VydmVyID0gMS4xLjEuMSwgOS45LjkuOQoKW1J1bGVdCkRPTUFJTixsb2dpbi5leGFtcGxlLm9yZyxESVJFQ1QKRE9NQUlOLVNVRkZJWCxleGFtcGxlLm9yZyxQUk9YWQpJUC1DSURSLDE5Mi4wLjIuMC8yNCxSRUpFQ1Qsbm8tcmVzb2x2ZQpGSU5BTCxQUk9YWQo="><svg aria-hidden="true" class="icon"><use href="#save"/></svg>Скачать</a><button type="button" class="take" aria-label="Скопировать пример"><svg aria-hidden="true" class="icon"><use href="#copy"/></svg>Копировать</button></div><pre tabindex="0"><code># GO BULL Scope
+<section class="chapter" id="config"><h2>Конфигурации и модули Go Bull Smart Engine<a class="anchor" aria-label="Ссылка на раздел" href="#config">#</a></h2><p>Подписка добавляет серверы. Конфигурация задаёт маршруты и DNS для выбранного профиля. Модуль добавляет в конфигурацию список доменов и сетей с общим действием. Для каждого ресурса дайте пользователю отдельную ссылку HTTPS. Используйте адрес самого файла без HTML, страницы входа и промежуточных перенаправлений.</p>
+<div class="snippet"><div class="bar"><span>example.conf</span><a class="download" download="example.conf" href="data:application/octet-stream;base64,IyBHbyBCdWxsIFNtYXJ0IEVuZ2luZQpbR2VuZXJhbF0KZG5zLXNlcnZlciA9IDEuMS4xLjEsIDkuOS45LjkKCltSdWxlXQpET01BSU4sbG9naW4uZXhhbXBsZS5vcmcsRElSRUNUCkRPTUFJTi1TVUZGSVgsZXhhbXBsZS5vcmcsUFJPWFkKSVAtQ0lEUiwxOTIuMC4yLjAvMjQsUkVKRUNULG5vLXJlc29sdmUKRklOQUwsUFJPWFkK"><svg aria-hidden="true" class="icon"><use href="#save"/></svg>Скачать</a><button type="button" class="take" aria-label="Скопировать пример"><svg aria-hidden="true" class="icon"><use href="#copy"/></svg>Копировать</button></div><pre tabindex="0"><code># Go Bull Smart Engine
 [General]
 dns-server = 1.1.1.1, 9.9.9.9
 
@@ -675,12 +809,12 @@ IP-CIDR6,2001:db8:20::/48</code></pre></div></section>
 <li><code>FINAL,действие</code> завершает список. При отсутствии FINAL применяется PROXY. Сначала проверяются явные правила, затем активные модули по порядку, затем итоговое действие. Приоритет получает первое совпадение. Исключения системы для локальной сети и адресов самих серверов действуют отдельно.</li>
 <li>Импорт прерывается при неизвестной секции или неверной директиве. Ошибка указывает номер строки. Скрипты и подмены HTTP не исполняются.</li>
 </ul>
-<p>После преобразования конфигурация должна помещаться в 2 МиБ в родном формате Scope. Экспорт создаёт JSON с расширением <code>.conf</code>. Он содержит настройки и ссылки модулей, включая возможные токены доступа. Передавайте такие файлы только доверенному получателю. Список серверов, исходная ссылка на конфигурацию и кэш модулей в экспорт не входят.</p>
+<p>После преобразования конфигурация должна помещаться в 2 МиБ в формате приложения. Экспорт создаёт JSON с расширением <code>.conf</code>. Он содержит настройки и ссылки модулей, включая возможные токены доступа. Передавайте такие файлы только доверенному получателю. Список серверов, исходная ссылка на конфигурацию и кэш модулей в экспорт не входят.</p>
 </section>
 <section class="chapter" id="modules"><h2>Списки модулей<a class="anchor" aria-label="Ссылка на раздел" href="#modules">#</a></h2><p>Выдавайте по одной записи на строку. В <a href="#config">примере</a> первая строка правила задаёт точное имя, вторая охватывает также поддомены. Действие выбирается для всего списка в приложении. Если нужны разные действия, опубликуйте несколько списков. Формат списка отличается от <code>[Rule]</code> — дополнительные поля с действиями игнорируются. Регулярные выражения и неподдерживаемые записи могут быть пропущены.</p>
 <p>Пределы — 2 МиБ и 10 000 записей после удаления повторов на один модуль, 20 000 записей суммарно. Держите наборы ниже этих пределов. После переноса конфигурации проверьте источники и нажмите «Обновить все». При ошибке загрузки остаётся предыдущий локальный кэш этого файла.</p>
 </section>
-<footer>GO BULL Scope <a href="#top">Наверх ↑</a></footer>
+<footer>Go Bull Smart Engine <a href="#top">Наверх ↑</a></footer>
 </main></div>
 <dialog id="search" aria-label="Поиск по руководству">
 <div class="search-bar">
@@ -736,7 +870,7 @@ function update() {
   grab.querySelector('span').textContent = html ? 'Копировать HTML' : 'Копировать ссылку';
   try {
     const link = importLink(source.value);
-    output.textContent = html ? '<a href="' + link + '" rel="noreferrer">Открыть в GO BULL Scope</a>' : link;
+    output.textContent = html ? '<a href="' + link + '" rel="noreferrer">Открыть в Go Bull Smart Engine</a>' : link;
     output.hidden = false;
     warning.textContent = '';
     grab.disabled = false;

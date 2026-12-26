@@ -5,6 +5,7 @@ import Foundation
 /// No server names, imported URLs or diagnostic history enter the index.
 struct ScopeSetting: Identifiable, Sendable {
     enum ID: Hashable, Sendable {
+        case smart, doctor, session, sync
         case profiles, subscriptions, appearance, automation, dns, routes, engine, retry
         case diagnostics, probe, geo, mtu, tcp, udp, tailnet, zero
         case language, widget, links, rotation, haptics, keyboard, reminder, location, notifications, clipboard
@@ -77,6 +78,15 @@ struct ScopeSetting: Identifiable, Sendable {
     }
 
     static let catalog: [ScopeSetting] = [
+        .init(.smart, .frequent, "bolt.horizontal.circle", "Smart Connect",
+              "Страна, избранное и проверка передачи 64 КиБ через узел.",
+              "выбор сервер проверка автоматически переключение сеть страна избранные быстрый скорость smart connect favorite country latency failure timeout"),
+        .init(.doctor, .frequent, "stethoscope", "Network Doctor", "Причина сбоя и фактические замеры соединения.",
+              "диагностика ошибка не работает не подключается блокировки утечка dns tls tcp ping doctor connection leak"),
+        .init(.session, .interface, "timer", "Сессия и защита", "Таймер, Face ID, Spotlight и живые плитки.",
+              "таймер отключение блокировка пароль фейс айди стекло переворот плиток экран таймер сессии privacy lock touch id timer live activity dynamic island widget"),
+        .init(.sync, .interface, "icloud", "Синхронизация оформления", "Общие настройки внешнего вида через файл.",
+              "icloud drive cloud sync синхронизировать синхронизация настройки облако"),
         .init(.profiles, .frequent, "server.rack", "Серверы и профили",
               "Выбор сервера, импорт ссылок и проверка скорости отклика.",
               "proxies profile profiles proxy servers connection add import выбрать сменить прокси добавить пинг скорость задержка профиль профилей профильный"),

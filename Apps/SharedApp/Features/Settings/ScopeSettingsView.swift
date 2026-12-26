@@ -156,6 +156,10 @@ struct ScopeSettingsView: View {
     @ViewBuilder private func destination(_ id: ScopeSetting.ID) -> some View {
         switch id {
         case .profiles: ProfilesScreen()
+        case .smart: SmartConnectView()
+        case .doctor: SmartDoctorView()
+        case .session: SmartSessionView()
+        case .sync: AppearanceSyncView()
         case .subscriptions: ScopeSubscriptionsView()
         case .automation: AutomationScreen()
         case .appearance: ScopeAppearanceView()
@@ -198,6 +202,9 @@ struct ScopeSettingsView: View {
     }
 
     private func reset() {
+        AppearanceSync.shared.unlink()
+        for key in ["engine.timer", "engine.tiles", "engine.lock", "engine.index"] { UserDefaults.standard.removeObject(forKey: key) }
+        Task { try? await SmartIndex.update(enabled: false) }
         let keys = ["language", "probe", "timeout", "autorotate", "keyboard", "haptics", "excludeZero",
                     "excludeTailnet", "retry", "reminder", "appearance", "photoTiles", "accent", "clipboard", "widgetTools",
                     "mtu", "handshake", "idle", "udp", "overwrite", "rename", "retention"]
@@ -354,7 +361,7 @@ struct ScopeProbeView: View {
     }
 }
 
-private struct ScopeWidgetView: View {
+struct ScopeWidgetView: View {
     @AppStorage("scope.liveActivities") private var live = true
     @AppStorage("scope.liveServerName") private var serverName = false
     @AppStorage("scope.widgetTools") private var tools = true

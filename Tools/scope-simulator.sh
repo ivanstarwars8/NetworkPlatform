@@ -66,6 +66,9 @@ capture 'import?url=https%3A%2F%2Fexample.org%2Fsub%2Fdemo-001' honey provider
 capture settings honey settings
 capture data honey data
 capture tools honey tools
+capture smart honey smart
+capture doctor honey doctor
+capture session honey session
 xcrun simctl terminate "$udid" "$bundle"
 xcrun simctl shutdown "$udid"
-test "$(shasum ../Screens/*.png | cut -d' ' -f1 | sort -u | wc -l)" -eq 8
+test "$(shasum ../Screens/*.png | cut -d' ' -f1 | sort -u | wc -l)" -eq 11

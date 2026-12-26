@@ -6,7 +6,7 @@ import DomainModels
 import ProfileLibrary
 
 enum ScopeTilePage: String, Hashable {
-    case profiles, traffic, tools, diagnostics, subscriptions, dns, rules, engine
+    case profiles, traffic, tools, diagnostics, subscriptions, dns, rules, engine, source, smart, doctor, leaks, session, automation
 
     @ViewBuilder var destination: some View {
         switch self {
@@ -18,6 +18,12 @@ enum ScopeTilePage: String, Hashable {
         case .dns: DNSScreen()
         case .rules: RulesScreen()
         case .engine: ScopeEngineView()
+        case .source: SmartSourceLink()
+        case .smart: SmartConnectView()
+        case .doctor: SmartDoctorView()
+        case .leaks: DNSLeakTool()
+        case .session: SmartSessionView()
+        case .automation: AutomationScreen()
         }
     }
 }
@@ -26,29 +32,43 @@ struct ScopeTiles: View {
     @EnvironmentObject private var tunnel: TunnelController
     @EnvironmentObject private var library: ProfileLibraryModel
     @Environment(\.dynamicTypeSize) private var size
-    @AppStorage("scope.haptics") private var haptics = true
     @AppStorage("scope.photoTiles") private var photos = true
     let phase: ConnectionPhase
     let throughput: Throughput?
     @Binding var showingImport: Bool
     @Binding var page: ScopeTilePage?
-    @State private var starting = false
+    @Environment(\.scenePhase) private var scene
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    @AppStorage("engine.tiles") private var liveTiles = true
+    @AppStorage("engine.lastLeak") private var lastLeak = ""
+    @AppStorage("engine.lastLeakAt") private var lastLeakAt = 0.0
+    @AppStorage("engine.timer") private var timer = 0
+    @State private var back = false
     @Binding var scan: Bool
     @Environment(\.horizontalSizeClass) private var widthClass
-    @Environment(\.accessibilityReduceTransparency) private var opaque
     @ScaledMetric private var unit: CGFloat = 82
     private var side: CGFloat { max(unit, widthClass == .regular ? 97 : 82) }
     private var double: CGFloat { side * 2 + 7 }
-    private var needsProfile: Bool { phase.action == .connect && library.connectBlocker != nil }
+    private var shouldFlip: Bool {
+        liveTiles && !reduceMotion && !voiceOver && scene == .active &&
+            !ProcessInfo.processInfo.isLowPowerModeEnabled && (phase == .connected || library.selectedProfile?.sourceInfo != nil)
+    }
+
     private var engines: String { library.availableEngines.map(\.displayName).joined(separator: " + ") }
 
     var body: some View {
         VStack(spacing: 7) {
             header
-            primaryAction
             if size.isAccessibilitySize {
+                smart
+                source
                 profiles
                 traffic
+                doctor
+                leaks
+                automation
+                session
                 subscriptions
                 dns
                 rules
@@ -58,15 +78,17 @@ struct ScopeTiles: View {
             } else {
                 HStack(alignment: .top, spacing: 7) {
                     VStack(spacing: 7) {
-                        profiles
+                        smart
                         HStack(spacing: 7) { rules; engine }
-                        tests
+                        doctor
+                        HStack(spacing: 7) { profiles; automation }
                     }
                     .frame(maxWidth: .infinity)
                     VStack(spacing: 7) {
                         HStack(spacing: 7) { subscriptions; dns }
                         traffic
-                        diagnostics
+                        source
+                        HStack(spacing: 7) { leaks; session }
                     }
                     .frame(maxWidth: .infinity)
                 }
@@ -74,13 +96,23 @@ struct ScopeTiles: View {
         }
         .buttonStyle(.plain)
         .foregroundStyle(.white)
+        .task(id: shouldFlip) {
+            guard shouldFlip else { back = false; return }
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(14))
+                guard !Task.isCancelled, !ProcessInfo.processInfo.isLowPowerModeEnabled else { return }
+                withAnimation(.easeInOut(duration: 0.42)) { back.toggle() }
+            }
+        }
     }
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 0) {
+                Image("BullMark").resizable().frame(width: 32, height: 32).clipShape(RoundedRectangle(cornerRadius: 6))
+                    .accessibilityHidden(true).padding(.trailing, 9)
                 Text(verbatim: "GO BULL SMART ENGINE")
-                    .font(.subheadline.weight(.semibold)).tracking(1.7)
+                    .font(.footnote.weight(.semibold)).tracking(1.1).minimumScaleFactor(0.65).lineLimit(1)
                 Spacer(minLength: 4)
                 Button { scan = true } label: {
                     Image(systemName: "qrcode.viewfinder").frame(width: 44, height: 44)
@@ -96,6 +128,7 @@ struct ScopeTiles: View {
                 HStack(spacing: 18) {
                     Text("главная").accessibilityAddTraits(.isHeader)
                     Button("профили") { page = .profiles }.foregroundStyle(Color.bykSecondaryInk.opacity(0.65))
+                    Button("диагностика") { page = .diagnostics }.foregroundStyle(Color.bykSecondaryInk.opacity(0.65))
                     Button("проверки") { page = .tools }.foregroundStyle(Color.bykSecondaryInk.opacity(0.65))
                 }
                 .font(.system(size: 52, weight: .light)).tracking(-1.6)
@@ -105,7 +138,159 @@ struct ScopeTiles: View {
         .padding(.bottom, 9)
     }
 
-    private var primaryAction: some View {
+    private var selectedNode: Outbound? {
+        guard let profile = library.selectedProfile else { return nil }
+        if phase == .connected, let live = library.running, live.profileID == profile.id, let tag = live.currentTag {
+            return profile.outbound(tagged: tag)
+        }
+        if case let .server(tag) = library.choice(of: profile.id) { return profile.outbound(tagged: tag) }
+        return profile.outbounds.count == 1 ? profile.outbounds.first : nil
+    }
+    private var country: String {
+        if let item = selectedNode, let profile = library.selectedProfile {
+            return ScopeCountry.label(profile, item)
+        }
+        return library.selectedProfile == nil ? "Выбрать сервер" : "Авто · выбор узла"
+    }
+    private var smart: some View {
+        let detail = selectedNode.map(ProfileLibraryModel.name(of:)) ?? library.selectedProfile?.name ?? "Страна и избранное"
+        return tile(.smart, back ? "Сервер" : "Smart Connect", back ? "server.rack" : "globe.europe.africa", back ? detail : country)
+    }
+    private var source: some View {
+        let info = library.selectedProfile?.sourceInfo
+        let text = back ? (info?.announcement ?? info?.statusLabel) : (info?.usageLabel ?? info?.descriptionText)
+        return wide(.source, "Подписка", "rectangle.stack", text ?? library.selectedProfile?.name ?? "Сведения и лимиты")
+    }
+    private var doctor: some View {
+        let report = library.smartResult
+        let detail: String
+        if let report, report.verified {
+            detail = back ? "64 КиБ · получено" : "Ответ · \(report.elapsedMs) мс"
+        } else { detail = report == nil ? "DNS · TLS · IP" : "Проверить сеть" }
+        return wide(.doctor, "Network Doctor", "stethoscope", detail)
+    }
+    private var leaks: some View {
+        let recent = Date().timeIntervalSince1970 - lastLeakAt < 120 && lastLeakAt > (tunnel.scopeConnectedSince?.timeIntervalSince1970 ?? .greatestFiniteMagnitude)
+        return shortcut(.leaks, recent && back ? LocalizedStringKey(lastLeak) : "Утечки", "drop")
+    }
+    private var session: some View {
+        shortcut(.session, timer > 0 && !tunnel.automation.connectOnDemand ? LocalizedStringKey("\(timer) мин") : "Таймер", "timer")
+    }
+    private var automation: some View {
+        shortcut(.automation, "Авто", tunnel.automation.connectOnDemand ? "bolt.fill" : "bolt")
+    }
+    private var profiles: some View { shortcut(.profiles, "Профили", "square.stack.3d.up") }
+    private var traffic: some View {
+        let detail = tunnel.traffic.map { "↓ " + UnitFormat.bytes($0.downlinkBytes) + "  ↑ " + UnitFormat.bytes($0.uplinkBytes) }
+        return tile(.traffic, back && detail != nil ? "За сессию" : "Трафик",
+                    back ? "arrow.down.arrow.up" : "waveform.path.ecg", back ? detail : rate)
+    }
+    private var tests: some View { wide(.tools, "Проверки", "gauge.with.dots.needle.67percent", "TCP · DNS · TLS") }
+    private var diagnostics: some View { wide(.diagnostics, "Диагностика", "stethoscope", engines) }
+    private var subscriptions: some View { shortcut(.subscriptions, "Подписки", "arrow.triangle.2.circlepath") }
+    private var dns: some View { shortcut(.dns, "DNS", "globe") }
+    private var rules: some View { shortcut(.rules, "Правила", "arrow.triangle.branch") }
+    private var engine: some View {
+        let name = library.selectedProfile.map { library.plannedEngine(for: $0).displayName }
+        return shortcut(.engine, LocalizedStringKey(library.running?.engine.displayName ?? name ?? "Ядро"), "cpu")
+    }
+
+    private var rate: String? {
+        guard let throughput else { return nil }
+        let down = UnitFormat.speed(bitsPerSecond: throughput.downBitsPerSecond)
+        let up = UnitFormat.speed(bitsPerSecond: throughput.upBitsPerSecond)
+        return "↓ \(down.value) \(down.unit)  ↑ \(up.value) \(up.unit)"
+    }
+
+    private func tile(_ target: ScopeTilePage, _ title: LocalizedStringKey,
+                      _ symbol: String, _ detail: String?) -> some View {
+        Button { page = target } label: {
+            VStack(alignment: .leading, spacing: 4) {
+                Image(systemName: symbol).font(.system(size: 45, weight: .light))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                Text(title).font(.title3).minimumScaleFactor(0.8)
+                if let detail {
+                    Text(verbatim: detail).font(.caption.monospacedDigit())
+                        .lineLimit(2).minimumScaleFactor(0.78)
+                }
+            }
+            .shadow(color: .black.opacity(0.45), radius: 3)
+            .padding(13)
+            .frame(maxWidth: .infinity, minHeight: double, maxHeight: double, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .scopeTileArtwork(target.rawValue, enabled: photos)
+        .modifier(SmartFlip(reversed: back))
+    }
+
+    private func wide(_ target: ScopeTilePage, _ title: LocalizedStringKey,
+                      _ symbol: String, _ detail: String) -> some View {
+        Button { page = target } label: {
+            HStack(spacing: 3) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(title).font(.callout).minimumScaleFactor(0.72)
+                    Text(verbatim: detail).font(.caption).lineLimit(2).minimumScaleFactor(0.75)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: symbol).font(.title3.weight(.light))
+            }
+            .padding(9)
+            .frame(maxWidth: .infinity, minHeight: side, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .scopeTileArtwork(target.rawValue, enabled: photos)
+        .modifier(SmartFlip(reversed: back))
+    }
+
+    private func shortcut(_ target: ScopeTilePage, _ title: LocalizedStringKey, _ symbol: String) -> some View {
+        Button { page = target } label: {
+            VStack(spacing: 10) {
+                Image(systemName: symbol).font(.title2.weight(.light))
+                Text(title).font(.caption).lineLimit(size.isAccessibilitySize ? 2 : 1).minimumScaleFactor(0.7)
+            }
+            .padding(5)
+            .frame(maxWidth: .infinity, minHeight: side)
+            .contentShape(Rectangle())
+        }
+        .scopeTileArtwork(target.rawValue, enabled: photos)
+    }
+}
+
+
+private struct SmartFlip: ViewModifier, Animatable {
+    var position: Double
+    init(reversed: Bool) { position = reversed ? 1 : 0 }
+    var animatableData: Double {
+        get { position }
+        set { position = newValue }
+    }
+    func body(content: Content) -> some View {
+        content.rotation3DEffect(.degrees((position < 0.5 ? position : position - 1) * 160),
+                                 axis: (x: 1, y: 0, z: 0), perspective: 0.24)
+    }
+}
+
+private struct SmartSourceLink: View {
+    @EnvironmentObject private var library: ProfileLibraryModel
+    var body: some View {
+        if let profile = library.selectedProfile, library.isSubscription(profile) {
+            ScopeSourceView(profileID: profile.id)
+        } else { ScopeSubscriptionsView() }
+    }
+}
+
+struct ThumbControl: View {
+    @EnvironmentObject private var tunnel: TunnelController
+    @EnvironmentObject private var library: ProfileLibraryModel
+    @Environment(\.dynamicTypeSize) private var size
+    @Environment(\.accessibilityReduceTransparency) private var opaque
+    @AppStorage("scope.haptics") private var haptics = true
+    @AppStorage("scope.photoTiles") private var photos = true
+    @State private var starting = false
+    @Binding var showingImport: Bool
+    private var phase: ConnectionPhase { tunnel.phase }
+    private var needsProfile: Bool { phase.action == .connect && library.connectBlocker != nil }
+    var body: some View {
         Button {
             if haptics { UIImpactFeedbackGenerator(style: .soft).impactOccurred() }
             if needsProfile {
@@ -139,9 +324,10 @@ struct ScopeTiles: View {
                             .font(.system(size: 36, weight: .light))
                     }
                 }
-                .frame(width: 80, height: 80)
+                .frame(width: 72, height: 72)
                 .background {
                     if opaque { Circle().fill(Color(white: 0.15)) }
+                    else if #available(iOS 26, *) { Color.clear.glassEffect(.regular.interactive(), in: .circle) }
                     else { Circle().fill(.ultraThinMaterial).environment(\.colorScheme, .light).opacity(0.56) }
                 }
                 .overlay(Circle().strokeBorder(LinearGradient(colors: [.white.opacity(0.9), .white.opacity(0.12),
@@ -149,81 +335,15 @@ struct ScopeTiles: View {
                                                                startPoint: .topLeading, endPoint: .bottomTrailing)))
                 .shadow(color: .black.opacity(0.16), radius: 10, y: 4)
             }
-            .padding(18)
-            .frame(maxWidth: .infinity, minHeight: double, alignment: .leading)
+            .padding(15)
+            .frame(maxWidth: .infinity, minHeight: 116, alignment: .leading)
             .contentShape(Rectangle())
         }
         .disabled(phase.action == .none || starting)
+        .buttonStyle(.plain)
+        .foregroundStyle(.white)
         .scopeTileArtwork("connection", enabled: photos, hero: true)
     }
 
-    private var profiles: some View {
-        tile(.profiles, "Профили", "square.stack.3d.up", library.selectedProfile?.name)
-    }
-    private var traffic: some View { tile(.traffic, "Трафик", "waveform.path.ecg", rate) }
-    private var tests: some View { wide(.tools, "Проверки", "gauge.with.dots.needle.67percent", "TCP · DNS · TLS") }
-    private var diagnostics: some View { wide(.diagnostics, "Диагностика", "stethoscope", engines) }
-    private var subscriptions: some View { shortcut(.subscriptions, "Подписки", "arrow.triangle.2.circlepath") }
-    private var dns: some View { shortcut(.dns, "DNS", "globe") }
-    private var rules: some View { shortcut(.rules, "Правила", "arrow.triangle.branch") }
-    private var engine: some View { shortcut(.engine, "Ядро", "cpu") }
-
-    private var rate: String? {
-        guard let throughput else { return nil }
-        let down = UnitFormat.speed(bitsPerSecond: throughput.downBitsPerSecond)
-        let up = UnitFormat.speed(bitsPerSecond: throughput.upBitsPerSecond)
-        return "↓ \(down.value) \(down.unit)  ↑ \(up.value) \(up.unit)"
-    }
-
-    private func tile(_ target: ScopeTilePage, _ title: LocalizedStringKey,
-                      _ symbol: String, _ detail: String?) -> some View {
-        Button { page = target } label: {
-            VStack(alignment: .leading, spacing: 4) {
-                Image(systemName: symbol).font(.system(size: 45, weight: .light))
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                Text(title).font(.title3).minimumScaleFactor(0.8)
-                if let detail {
-                    Text(verbatim: detail).font(.caption.monospacedDigit())
-                        .lineLimit(2).minimumScaleFactor(0.78)
-                }
-            }
-            .shadow(color: .black.opacity(0.45), radius: 3)
-            .padding(13)
-            .frame(maxWidth: .infinity, minHeight: double, maxHeight: double, alignment: .leading)
-            .contentShape(Rectangle())
-        }
-        .scopeTileArtwork(target.rawValue, enabled: photos)
-    }
-
-    private func wide(_ target: ScopeTilePage, _ title: LocalizedStringKey,
-                      _ symbol: String, _ detail: String) -> some View {
-        Button { page = target } label: {
-            HStack(spacing: 3) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(title).font(.callout).minimumScaleFactor(0.72)
-                    Text(verbatim: detail).font(.caption).lineLimit(2).minimumScaleFactor(0.75)
-                }
-                Spacer(minLength: 0)
-                Image(systemName: symbol).font(.title3.weight(.light))
-            }
-            .padding(11)
-            .frame(maxWidth: .infinity, minHeight: side, alignment: .leading)
-            .contentShape(Rectangle())
-        }
-        .scopeTileArtwork(target.rawValue, enabled: photos)
-    }
-
-    private func shortcut(_ target: ScopeTilePage, _ title: LocalizedStringKey, _ symbol: String) -> some View {
-        Button { page = target } label: {
-            VStack(spacing: 10) {
-                Image(systemName: symbol).font(.title2.weight(.light))
-                Text(title).font(.caption).lineLimit(size.isAccessibilitySize ? 2 : 1).minimumScaleFactor(0.7)
-            }
-            .padding(5)
-            .frame(maxWidth: .infinity, minHeight: side)
-            .contentShape(Rectangle())
-        }
-        .scopeTileArtwork(target.rawValue, enabled: photos)
-    }
 }
 #endif

@@ -181,6 +181,11 @@ final class TunnelController: ObservableObject {
     @discardableResult
     func connect(with request: TunnelStartRequest) async -> Bool {
         guard manager != nil else { return false }
+        var request = request
+        let minutes = UserDefaults.standard.integer(forKey: "engine.timer")
+        if !automation.connectOnDemand, [5, 15, 30, 60, 120].contains(minutes) {
+            request.timerSeconds = minutes * 60
+        }
         guard await selectExtension(for: request.coreID) else { return false }
         // A manual connect resumes on-demand, but only once the tunnel is up (statusDidChange): enabling it now
         // could let the system start the previous snapshot before this request.
@@ -452,6 +457,11 @@ final class TunnelController: ObservableObject {
     }
 
     /// The engine's groups with its own health measurements. Only while connected.
+    func recheckSmart() async throws {
+        let request = makeRequest(.smartCheck)
+        try TunnelExchange.confirmation(of: try await send(request, timeout: 5), for: request)
+    }
+
     func queryGroups() async throws -> TunnelGroupReport {
         let request = makeRequest(.groups)
         return try TunnelExchange.groupReport(of: try await send(request), for: request)

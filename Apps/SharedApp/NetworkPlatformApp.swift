@@ -34,6 +34,12 @@ struct NetworkPlatformApp: App {
     var body: some Scene {
         WindowGroup(id: RootView.windowID) {
             RootView()
+                #if os(iOS)
+                .modifier(SmartAccess())
+                .task(id: scenePhase) {
+                    if scenePhase == .active { await AppearanceSync.shared.refreshIfEnabled() }
+                }
+                #endif
                 .environmentObject(tunnel)
                 .environmentObject(library)
                 .environmentObject(library.routing)
