@@ -44,7 +44,7 @@ struct ConnectionScreen: View {
         List {
             #if os(iOS)
             Section {
-                ScopeTiles(phase: phase, throughput: throughput, showingImport: $showingImport, page: $tilePage)
+                ScopeTiles(phase: phase, throughput: throughput, showingImport: $showingImport, page: $tilePage, scan: $scan)
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 12, trailing: 16))
                     .listSectionSeparator(.hidden)
@@ -102,14 +102,7 @@ struct ConnectionScreen: View {
         .listStyle(.plain)
         .navigationDestination(item: $tilePage) { $0.destination }
         .navigationTitle("GO BULL Scope")
-        .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                Button { scan = true } label: { Label("Сканировать", systemImage: "qrcode.viewfinder") }
-            }
-            ToolbarItem(placement: .topBarTrailing) {
-                Button { showingImport = true } label: { Label("Добавить профиль", systemImage: "plus") }
-            }
-        }
+        .toolbar(.hidden, for: .navigationBar)
         .sheet(isPresented: $scan, onDismiss: { confirmQR = !pendingQR.isEmpty }) {
             ScopeQRScanner { pendingQR = $0 }
         }

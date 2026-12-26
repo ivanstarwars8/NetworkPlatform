@@ -631,7 +631,7 @@
 "Движок профиля" = "Profile engine";
 "Диагностика и тесты" = "Diagnostics and tests";
 "Добавить серверы по ссылке или из файла." = "Add servers from a link or file.";
-"Если выключить фотографии, на главном экране останутся однотонные плитки. Чтобы выбрать своё фото, удерживайте плитку на главной." = "Turn photos off to use solid colors on the Home tab. To choose your own photo, touch and hold a tile on the Home tab.";
+"Если выключить фотографии, на главном экране останутся стеклянные плитки. Чтобы выбрать своё фото, удерживайте плитку на главной." = "Turn photos off to use glass tiles on the Home tab. To choose your own photo, touch and hold a tile on the Home tab.";
 "Если соединение есть, но большие страницы не загружаются, попробуйте уменьшить MTU. После изменения подключитесь заново. По умолчанию используется 1500 байт." = "If the tunnel connects but large pages won’t load, try a lower MTU and reconnect. The default is 1500 bytes.";
 "Журнал DNS" = "DNS log";
 "Журнал прокси" = "Proxy log";
@@ -732,3 +732,7 @@
 "Не удалось добавить подписку. Проверьте адрес и доступность сервера." = "Could not add the subscription. Check its address and server availability.";
 "Импорт подписки" = "Import subscription";
 "Неверная ссылка провайдера. Запросите новый адрес подписки." = "Invalid provider link. Ask for a new subscription address.";
+"Графит" = "Graphite";
+"главная" = "home";
+"профили" = "profiles";
+"проверки" = "tests";

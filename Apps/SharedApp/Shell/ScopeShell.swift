@@ -39,6 +39,7 @@ struct ScopeShell: View {
                     ? UIColor(red: 1, green: 181 / 255, blue: 116 / 255, alpha: 1)
                     : UIColor(red: 171 / 255, green: 78 / 255, blue: 36 / 255, alpha: 1)
             })
+        case "graphite": return Color(uiColor: .secondaryLabel)
         case "blue": return .blue
         case "lime": return Color(red: 0.39, green: 0.72, blue: 0.10)
         case "orange": return .orange

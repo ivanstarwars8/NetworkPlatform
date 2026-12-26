@@ -30,12 +30,12 @@ private struct ScopeTileArtwork: ViewModifier {
     func body(content: Content) -> some View {
         content
             .background {
-                baseColor
+                ScopeGlass(name: asset)
                     .overlay {
-                        if enabled {
+                        if enabled, let custom {
                             GeometryReader { proxy in
-                                photo.resizable().scaledToFill()
-                                    .frame(width: proxy.size.width, height: proxy.size.height, alignment: hero && custom == nil ? .trailing : .center)
+                                Image(uiImage: custom).resizable().scaledToFill()
+                                    .frame(width: proxy.size.width, height: proxy.size.height)
                                     .clipped()
                                     .overlay(shade)
                             }
@@ -43,6 +43,14 @@ private struct ScopeTileArtwork: ViewModifier {
                     }
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .strokeBorder(LinearGradient(colors: [.white.opacity(0.42), .white.opacity(0.06),
+                                                        .white.opacity(0.09), .white.opacity(0.31)],
+                                                 startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 0.85)
+                    .allowsHitTesting(false)
             }
             .contentShape(Rectangle())
             .contextMenu { commands }
@@ -75,16 +83,6 @@ private struct ScopeTileArtwork: ViewModifier {
                     Text("Не удалось сохранить изменения. Проверьте свободное место и повторите попытку.")
                 }
             }
-    }
-
-    private var baseColor: Color {
-        hero ? Color(red: 40/255, green: 34/255, blue: 29/255)
-             : Color(red: 25/255, green: 25/255, blue: 27/255)
-    }
-
-    private var photo: Image {
-        if let custom { return Image(uiImage: custom) }
-        return Image(asset)
     }
 
     private var shade: LinearGradient {

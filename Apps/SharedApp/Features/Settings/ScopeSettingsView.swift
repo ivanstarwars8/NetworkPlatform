@@ -295,13 +295,14 @@ struct ScopeAppearanceView: View {
             Section {
                 Toggle("Фотографии на плитках", isOn: $photoTiles)
             } footer: {
-                Text("Если выключить фотографии, на главном экране останутся однотонные плитки. Чтобы выбрать своё фото, удерживайте плитку на главной.")
+                Text("Если выключить фотографии, на главном экране останутся стеклянные плитки. Чтобы выбрать своё фото, удерживайте плитку на главной.")
             }
             Section("Акцент") {
                 swatch("Мёд", "honey", colorScheme == .dark
                        ? Color(red: 1, green: 181 / 255, blue: 116 / 255)
                        : Color(red: 171 / 255, green: 78 / 255, blue: 36 / 255))
                 swatch("Голубой", "cyan", .cyan)
+                swatch("Графит", "graphite", Color(white: 0.64))
                 swatch("Синий", "blue", .blue)
                 swatch("Лайм", "lime", Color(red: 0.55, green: 0.8, blue: 0.13))
                 swatch("Оранжевый", "orange", .orange)
