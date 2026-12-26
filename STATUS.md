@@ -1,5 +1,14 @@
 # STATUS
 
+## 26.12.2026 · Go Bull Smart Engine 0.3.0 (432)
+
+Внутренняя сборка Dual, iOS и iPadOS 17.0+, ветка `scope/ios`, исходники `4937603`. [Подпись и загрузка](https://github.com/ivanstarwars8/NetworkPlatform/actions/runs/51989923506) завершены, Apple вернула `VALID`. [Состояние на 18:44 UTC](https://github.com/ivanstarwars8/NetworkPlatform/actions/runs/51991752963) — `MISSING_EXPORT_COMPLIANCE`. Декларацию заполняет владелец. Внутренняя группа получает все сборки автоматически. Нет отправки на ревью или во внешнее тестирование. Apple предупредила о предстоящем переходе с SDK 26.2 на 27 для загрузок с апреля 2027 года.
+
+- [Проверены](https://github.com/ivanstarwars8/NetworkPlatform/actions/runs/51989973417) компиляция интерфейсов iOS и watchOS, 785 тестов Swift на macOS и 784 на Linux. Ошибок нет. В подписанном архиве проверены два сетевых расширения, виджет iOS, приложение и виджет watchOS.
+- [Симулятор](https://github.com/ivanstarwars8/NetworkPlatform/actions/runs/51989006872) на `be0dd22` дал 11 снимков iPhone без профилей и туннеля. После этого уточнены локализация, поведение при смене сети и компиляция сортировки. На реальных iPhone, iPad и Apple Watch ещё нужны испытания сети, памяти, времени работы от батареи и фоновых действий.
+- [Smart Connect и результаты](Documentation/Apple/SMART_CONNECT.md). По 12 сценариев на ядро через HTTP CONNECT на Linux. В успешных случаях независимая транзакция на 256 КиБ прошла 20 из 20 раз. Ни одного ложного успеха на стенде. Параметры детектора гонок Xray сохраняют известные исключения для двух случаев Vision и чтения observatory. Тесты не гарантируют трёхсекундное подключение в любой сети.
+- [Действия iOS и часов](Documentation/Apple/SYSTEM_ACTIONS.md), [план испытаний](Documentation/Apple/SCOPE_TEST.md), [интеграции подписок](Documentation/Providers/README.md), [пример обработчика проверки](Tools/smart-origin/README.md). Автономное руководство протестировано в Chromium на 6 ширинах и 42 вариантах ввода без сетевых обращений. 4 теста проверочного сервиса прошли.
+
 ## 2026-12-26 · GO BULL Scope, iOS
 
 iOS и iPadOS 17.0+, внутренняя сборка **0.2.1 (426)**, коммит `16a01ae`, ветка `scope/ios`. [Подпись и загрузка](https://github.com/ivanstarwars8/NetworkPlatform/actions/runs/51971708393) прошли. В IPA входят PacketTunnelXray, PacketTunnelMihomo и ScopeWidget. На 16:11 UTC [проверка через App Store Connect](https://github.com/ivanstarwars8/NetworkPlatform/actions/runs/51973311577) вернула VALID и READY_FOR_BETA_TESTING. Декларация заполнена, группа oz автоматически получает все сборки. Предупреждение 90725 о необходимости SDK 27 с апреля 2027. Внешнее тестирование и публикация не запускались.

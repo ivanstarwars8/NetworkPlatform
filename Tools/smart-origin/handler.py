@@ -1,4 +1,4 @@
-"""Small WSGI endpoint for the GO BULL Scope outbound check. TLS terminates at the reverse proxy."""
+"""Small WSGI endpoint for the Go Bull Smart Engine outbound check. TLS terminates at the reverse proxy."""
 
 import io
 import os
