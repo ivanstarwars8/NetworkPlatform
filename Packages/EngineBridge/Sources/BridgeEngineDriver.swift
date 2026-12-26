@@ -53,6 +53,7 @@ public enum BridgeMemoryProfile: String, Sendable {
 public struct BridgeCoreEvents: Sendable {
     /// The engine stopped while it was supposed to run. The host reports this to `CoreLifecycle`
     /// (`reportUnexpectedExit`) so that the watchdog takes the tunnel down.
+    public var sample: (@Sendable (PacketPumpCounters, TimeInterval) -> Void)? = nil
     public var unexpectedExit: (@Sendable (String) -> Void)?
     /// One record of the bridge's log ring.
     public var log: (@Sendable (BridgeLogRecord) -> Void)?
@@ -206,7 +207,7 @@ package final class BridgeEngineDriver: @unchecked Sendable {
 
         var newPump: PacketPump?
         if runPump, let io = packetIO {
-            newPump = PacketPump(bridge: bridge, engine: engine, io: io, configuration: settings.pump) { [weak self] code in
+            newPump = PacketPump(bridge: bridge, engine: engine, io: io, configuration: settings.pump, sample: events.sample) { [weak self] code in
                 self?.packetDeviceGone(code)
             }
         }

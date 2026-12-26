@@ -385,7 +385,21 @@ struct TunnelStatusReport: Codable, Equatable, Sendable {
     var memoryPressureCriticals: Int
 }
 
+struct FlowReport: Codable, Equatable, Sendable {
+    enum Phase: String, Codable, Sendable {
+        case observing, suspect, stalled, testing, selected, noReply, writeError
+    }
+    var phase: Phase = .observing
+    var toDevice: UInt64 = 0
+    var fromDevice: UInt64 = 0
+    var refused: UInt64 = 0
+    var checks: Int = 0
+    var selections: Int = 0
+    var lastCheck: Date?
+}
+
 struct TunnelTrafficReport: Codable, Equatable, Sendable {
+    var flow: FlowReport? = nil
     struct Outbound: Codable, Equatable, Sendable {
         /// Engine tag of the outbound (as compiled), not a user-facing name.
         var tag: String
@@ -675,6 +689,9 @@ struct SmartCheckPlan: Codable, Equatable, Sendable {
     var automaticMember: String?
     var recheck: Bool
     var economical: Bool
+    var recovery204: Bool? = nil
+    var recover: Bool? = nil
+    static let recoveryURL = "https://www.gstatic.com/generate_204"
 
     static func allowed(_ address: String) -> Bool {
         guard address.utf8.count <= 1024, address.lowercased().hasPrefix("https://"),
@@ -692,7 +709,7 @@ struct SmartCheckPlan: Codable, Equatable, Sendable {
     }
 
     func validate() throws {
-        guard Self.allowed(url), (1...48).contains(members.count),
+        guard Self.allowed(url), recovery204 != true || url == Self.recoveryURL, (1...48).contains(members.count),
               Set(members.map(\.tag)).count == members.count,
               members.allSatisfy({ !$0.tag.isEmpty && $0.tag.utf8.count <= 128 &&
                   $0.key.count == 32 && $0.key.allSatisfy(\.isHexDigit) }) else {
@@ -720,6 +737,11 @@ struct SmartCheckResult: Codable, Equatable, Sendable {
     var members: [Sample]
     var checkedAt: Date?
     var network: String?
+    var reachable: Bool {
+        !winner.isEmpty && (0...3000).contains(elapsedMs) && members.contains {
+            $0.tag == winner && $0.status == "reachable" && $0.bytes == 0 && $0.ttfbMs > 0
+        }
+    }
     var verified: Bool {
         !winner.isEmpty && elapsedMs >= 0 && elapsedMs <= 3000 &&
         members.contains { $0.tag == winner && $0.status == "ready" && $0.bytes == 65536 }

@@ -170,7 +170,11 @@ struct ScopeTiles: View {
     private var doctor: some View {
         let report = library.smartResult
         let detail: String
-        if let report, report.verified {
+        if let state = tunnel.traffic?.flow?.phase, state != .observing {
+            detail = state.caption
+        } else if let report, report.reachable {
+            detail = "HTTPS 204 · \(report.elapsedMs) мс"
+        } else if let report, report.verified {
             if let date = report.checkedAt, Date().timeIntervalSince(date) < 120 {
                 detail = back ? "64 КиБ · получено" : "Ответ · \(report.elapsedMs) мс"
             } else { detail = "Прошлый замер · \(report.elapsedMs) мс" }
@@ -332,8 +336,14 @@ struct ThumbControl: View {
             let layout = size.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout())
             layout {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(LocalizedStringKey(phase.stateWord))
-                        .font(.title.weight(.semibold)).minimumScaleFactor(0.65)
+                    if phase == .connected, let state = tunnel.traffic?.flow?.phase, state != .observing {
+                        Label(LocalizedStringKey(state.caption),
+                              systemImage: state == .testing ? "arrow.clockwise" : state == .selected ? "checkmark.circle" : "exclamationmark.triangle")
+                            .font(.title3.weight(.semibold)).lineLimit(2).minimumScaleFactor(0.76)
+                    } else {
+                        Text(LocalizedStringKey(phase.stateWord))
+                            .font(.title.weight(.semibold)).minimumScaleFactor(0.65)
+                    }
                     if needsProfile {
                         Text("Добавить профиль").font(.subheadline)
                     } else if let action = phase.actionTitle {

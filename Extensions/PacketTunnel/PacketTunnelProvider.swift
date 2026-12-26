@@ -108,7 +108,8 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
             }
 
             let provider = ProviderReference(self)
-            await smart.running(seconds: reference == nil ? nil : request.timerSeconds) {
+            await smart.running(core: await session.lifecycle, manualPlan: request.groupSelection == nil ? nil : request.smartCheck,
+                                seconds: reference == nil ? nil : request.timerSeconds) {
                 provider.cancelTunnel(with: NSError(domain: "SmartEngine.Timer", code: 1,
                     userInfo: [NSLocalizedDescriptionKey: "Время сессии истекло."]))
             }
@@ -217,7 +218,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         let log = self.log
         let engine = BridgeInfo.engine
         let recentErrors = self.recentErrors
-        return BridgeCoreEvents(
+        var events = BridgeCoreEvents(
             unexpectedExit: { message in
                 log.error("\(message, privacy: .public)")
                 Task {
@@ -235,6 +236,11 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
                 )
             }
         )
+        let monitor = smart
+        events.sample = { [weak monitor] counters, now in
+            Task { await monitor?.observe(counters, now: now) }
+        }
+        return events
     }
     #endif
 
@@ -332,6 +338,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
                     .prefix(TunnelTrafficReport.maximumOutbounds)
                     .map { TunnelTrafficReport.Outbound(tag: $0.key, uplinkBytes: $0.value.uplinkBytes, downlinkBytes: $0.value.downlinkBytes) }
                 let report = TunnelTrafficReport(
+                    flow: await smart.flowReport(),
                     uplinkBytes: statistics.traffic.uplinkBytes,
                     downlinkBytes: statistics.traffic.downlinkBytes,
                     outbounds: outbounds.isEmpty ? nil : Array(outbounds),

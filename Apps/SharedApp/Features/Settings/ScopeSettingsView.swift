@@ -203,7 +203,7 @@ struct ScopeSettingsView: View {
 
     private func reset() {
         AppearanceSync.shared.unlink()
-        for key in ["engine.timer", "engine.tiles", "engine.lock", "engine.index", "engine.pathCheck", "engine.economy", "engine.lastLeak", "engine.lastLeakAt"] { UserDefaults.standard.removeObject(forKey: key) }
+        for key in ["engine.timer", "engine.tiles", "engine.lock", "engine.index", "engine.pathCheck", "engine.recovery", "engine.economy", "engine.lastLeak", "engine.lastLeakAt"] { UserDefaults.standard.removeObject(forKey: key) }
         for key in UserDefaults.standard.dictionaryRepresentation().keys where key.hasPrefix("engine.check.") {
             UserDefaults.standard.removeObject(forKey: key)
         }

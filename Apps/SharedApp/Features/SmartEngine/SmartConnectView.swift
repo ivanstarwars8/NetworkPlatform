@@ -17,7 +17,10 @@ enum SmartPreferences {
     /// Keep a representative subset from independent domains before filling duplicates.
     /// No endpoints, account tokens or UI names are part of the history keys.
     static func plan(_ profile: Profile, selection: ServerSelectionPlan) -> SmartCheckPlan? {
-        guard let url = address(profile) else { return nil }
+        let full = address(profile)
+        let recover = UserDefaults.standard.object(forKey: "engine.recovery") as? Bool ?? true
+        guard full != nil || recover else { return nil }
+        let url = full ?? SmartCheckPlan.recoveryURL
         var unique: [SmartCheckPlan.Member] = []
         var rest: [SmartCheckPlan.Member] = []
         var domains = Set<String>()
@@ -38,14 +41,15 @@ enum SmartPreferences {
         let defaults = UserDefaults.standard
         return SmartCheckPlan(group: selection.group, url: url, members: members,
                               automaticMember: selection.automaticMember,
-                              recheck: defaults.object(forKey: "engine.pathCheck") as? Bool ?? true,
-                              economical: defaults.bool(forKey: "engine.economy"))
+                              recheck: full != nil && (defaults.object(forKey: "engine.pathCheck") as? Bool ?? true),
+                              economical: defaults.bool(forKey: "engine.economy"), recovery204: full == nil, recover: recover)
     }
 }
 
 struct SmartConnectView: View {
     @EnvironmentObject private var library: ProfileLibraryModel
     @EnvironmentObject private var tunnel: TunnelController
+    @AppStorage("engine.recovery") private var recovery = true
     @AppStorage("engine.pathCheck") private var onPath = true
     @AppStorage("engine.economy") private var economy = false
     @State private var endpoint = ""
@@ -72,12 +76,19 @@ struct SmartConnectView: View {
                                   ? "checkmark.circle.fill" : "circle")
                         }
                         .disabled(applying)
-                        if let value = library.smartResult {
+                        if let value = library.smartResult, value.reachable {
+                            Text("Есть ответ HTTPS 204. Передача 64 КиБ не проверялась.")
+                        } else if let value = library.smartResult {
                             Text(value.verified ? "Проверено 64 КиБ · \(value.elapsedMs) мс" : "Нет подтверждённого ответа. Выбор оставлен ядру.")
                         }
                         NavigationLink("Network Doctor") { SmartDoctorView() }
                     } footer: {
                         Text("Авто выбирает узел внутри одного профиля. Выбор Xray или Mihomo задаётся отдельно. Ручной выбор сервера имеет приоритет.")
+                    }
+                    Section {
+                        Toggle("Восстановление при зависании", isOn: $recovery)
+                    } footer: {
+                        Text("В режиме «Авто» после длительной отправки без ответа клиент проверит до трёх узлов. Он использует разрешённый адрес 64 КиБ либо штатный HTTPS-тест www.gstatic.com с ответом 204. Смена действует для новых соединений. Вручную выбранный узел сохраняется. Изменения вступят в силу при следующем подключении.")
                     }
                     Section {
                         if let current = SmartPreferences.address(profile), let host = URL(string: current)?.host {
@@ -164,7 +175,7 @@ struct SmartConnectView: View {
         Task {
             defer { applying = false }
             await library.choose(choice, inProfile: profile.id, tunnel: tunnel)
-            if choice == .automatic, tunnel.phase == .connected, tunnel.currentStart?.request.smartCheck != nil {
+            if choice == .automatic, tunnel.phase == .connected, tunnel.currentStart?.request.smartCheck?.recovery204 == false {
                 await library.recheckSmart(tunnel: tunnel)
             }
         }

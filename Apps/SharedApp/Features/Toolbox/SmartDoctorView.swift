@@ -10,6 +10,20 @@ import NetworkToolbox
 import ProfileLibrary
 import SwiftUI
 
+extension FlowReport.Phase {
+    var caption: String {
+        switch self {
+        case .observing: return "Наблюдение"
+        case .suspect: return "Ждём ответ"
+        case .stalled: return "Нет входящих данных"
+        case .testing: return "Проверяем маршруты…"
+        case .selected: return "Узел ответил"
+        case .noReply: return "Нет ответа от узлов"
+        case .writeError: return "iOS отклонила пакеты"
+        }
+    }
+}
+
 struct SmartDoctorView: View {
     @EnvironmentObject private var library: ProfileLibraryModel
     @EnvironmentObject private var tunnel: TunnelController
@@ -27,6 +41,23 @@ struct SmartDoctorView: View {
 
     var body: some View {
         List {
+            if tunnel.status == .connected, let flow = tunnel.traffic?.flow {
+                Section {
+                    ValueRow("Состояние", value: flow.phase.caption)
+                    ValueRow("Устройство → ядро", value: UnitFormat.bytes(flow.fromDevice))
+                    ValueRow("Принято системой", value: UnitFormat.bytes(flow.toDevice))
+                    ValueRow("Отклонено записей", value: String(flow.refused))
+                    ValueRow("Автопроверки", value: String(flow.checks))
+                    ValueRow("Успешные ответы", value: String(flow.selections))
+                    if let date = flow.lastCheck {
+                        ValueRow("Последняя попытка", value: date.formatted(date: .omitted, time: .standard))
+                    }
+                } header: {
+                    SectionHeader("Доставка пакетов")
+                } footer: {
+                    MethodNote("Системные счётчики включают служебные пакеты. Если ответов нет, откройте другой сайт или повторите автовыбор. При отказах записи переподключите туннель. Выбранный вручную сервер автоматически не меняется.")
+                }.bykRow()
+            }
             Section {
                 TechnicalField(title: "https://example.org", text: $address)
                     .disabled(running)
@@ -72,6 +103,19 @@ struct SmartDoctorView: View {
         }
         .bykGroupedList()
         .navigationTitle("Network Doctor")
+        .task(id: tunnel.status.rawValue) {
+            guard tunnel.status == .connected else { return }
+            var previous: Int?
+            while !Task.isCancelled {
+                await tunnel.refreshTraffic()
+                let completed = tunnel.traffic?.flow
+                if completed?.phase != .testing && completed?.checks != previous {
+                    await library.refreshEngineMeasurements(tunnel: tunnel)
+                    previous = completed?.checks
+                }
+                try? await Task.sleep(for: .seconds(3))
+            }
+        }
         .scrollDismissesKeyboard(.interactively)
     }
 
@@ -126,7 +170,7 @@ struct SmartDoctorView: View {
     private var engineReport: some View {
         Section {
             if let check = library.smartResult {
-                VerdictRow(check.verified ? "Маршрут подтверждён" : "Нет подтверждённого маршрута",
+                VerdictRow(check.verified ? "Маршрут подтверждён" : check.reachable ? "Есть ответ HTTPS 204" : "Нет подтверждённого маршрута",
                            detail: "Вся проверка заняла \(check.elapsedMs) мс", tone: check.verified ? .good : .neutral)
                 if let date = check.checkedAt {
                     ValueRow("Проверено", value: date.formatted(date: .abbreviated, time: .standard))
@@ -134,10 +178,10 @@ struct SmartDoctorView: View {
                 ForEach(check.members.indices, id: \.self) { i in
                     let sample = check.members[i]
                     DoctorSample(sample: sample, name: name(for: sample, index: i),
-                                 winner: check.verified && sample.tag == check.winner)
+                                 winner: (check.verified || check.reachable) && sample.tag == check.winner)
                 }
             } else {
-                MethodNote("Пока нет результатов Smart Connect. Подтвердите проверочный адрес и подключитесь в режиме «Авто».")
+                MethodNote("Пока нет результатов Smart Connect. Для автовыбора подключитесь в режиме «Авто».")
             }
             Button {
                 rechecking = true
@@ -159,7 +203,7 @@ struct SmartDoctorView: View {
         } header: {
             SectionHeader("Последняя проверка ядра")
         } footer: {
-            MethodNote("Автовыбор может сменить сервер. Ядро запрашивает 64 КиБ по проверочному адресу Smart Connect через каждый запущенный маршрут. Время в деталях отсчитывается от старта конкретного маршрута. Ручная проверка выше на выбор не влияет.")
+            MethodNote("Автовыбор может сменить узел для новых соединений. С разрешённым адресом проверяется передача 64 КиБ. Без него восстановление использует короткий ответ HTTPS 204 от www.gstatic.com. Он не подтверждает передачу большого файла.")
         }
         .bykRow()
     }
@@ -281,6 +325,7 @@ private struct DoctorSample: View {
     private func time(_ ms: Int) -> String { ms > 0 ? "\(ms) мс" : "Нет замера" }
 
     private var status: String {
+        if sample.status == "reachable" { return "HTTPS 204 · \(sample.elapsedMs) мс" }
         if winner { return "Выбран · \(sample.ms64) мс" }
         switch sample.status {
         case "ready": return "Проверка пройдена"
@@ -294,6 +339,7 @@ private struct DoctorSample: View {
 
     private var reason: String {
         switch sample.status {
+        case "reachable": return "Получен ответ без тела. Передача 64 КиБ не проверялась."
         case "ready": return "Получены все 64 КиБ и проверены заголовки ответа."
         case "skipped": return "Этот маршрут не запускался. Его доступность неизвестна."
         case "cancelled": return "Замер остановлен до завершения, например при выборе другого маршрута."

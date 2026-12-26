@@ -977,3 +977,17 @@
 "Ядро не смогло открыть соединение. Разделить причины на уровне DNS, транспорта и сервера по этому замеру нельзя." = "The engine couldn’t open a connection. This test can’t distinguish between DNS, transport, and server issues.";
 "диагностика" = "diagnostics";
 "iOS отключила конфигурацию. Откройте Настройки → Основные → VPN и управление устройством → VPN, выберите Go Bull Smart Engine и повторите подключение." = "iOS disabled the configuration. Open Settings → General → VPN & Device Management → VPN, select Go Bull Smart Engine and try connecting again.";
+"Сияние" = "Aurora";
+"Обзор" = "Overview";
+"Нет активной сессии" = "No active session";
+"Наблюдение" = "Monitoring";
+"Ждём ответ" = "Awaiting reply";
+"Нет входящих данных" = "No inbound data";
+"Узел ответил" = "Server responded";
+"Нет ответа от узлов" = "No server response";
+"iOS отклонила пакеты" = "iOS rejected packets";
+"Автопроверки" = "Automatic checks";
+"Восстановление при зависании" = "Recover on stalled transfers";
+"Доставка пакетов" = "Packet delivery";
+"Есть ответ HTTPS 204. Передача 64 КиБ не проверялась." = "HTTPS 204 received. A 64 KiB transfer was not tested.";
+"В режиме «Авто» после длительной отправки без ответа клиент проверит до трёх узлов. Он использует разрешённый адрес 64 КиБ либо штатный HTTPS-тест www.gstatic.com с ответом 204. Смена действует для новых соединений. Вручную выбранный узел сохраняется. Изменения вступят в силу при следующем подключении." = "After sustained uploads without replies, Auto checks up to three nodes using the approved 64 KiB endpoint or the standard www.gstatic.com HTTPS 204 test. Only new connections can switch. Manual choices are preserved. Changes apply on the next connection.";

@@ -91,6 +91,8 @@ public final class PacketPump: @unchecked Sendable {
     private let engine: String
     private let io: any TunnelPacketIO
     private let configuration: PacketPumpConfiguration
+    private let sample: (@Sendable (PacketPumpCounters, TimeInterval) -> Void)?
+    private var nextSample: UInt64 = 0
     private let onEngineGone: @Sendable (BridgeCode) -> Void
     private let queue: BoundedBatchQueue<[Data]>
 
@@ -108,8 +110,10 @@ public final class PacketPump: @unchecked Sendable {
         engine: String = "bridge",
         io: any TunnelPacketIO,
         configuration: PacketPumpConfiguration = .standard,
+        sample: (@Sendable (PacketPumpCounters, TimeInterval) -> Void)? = nil,
         onEngineGone: @escaping @Sendable (BridgeCode) -> Void
     ) {
+        self.sample = sample
         self.bridge = bridge
         self.engine = engine
         self.io = io
@@ -343,6 +347,18 @@ public final class PacketPump: @unchecked Sendable {
     private func update(_ body: (inout PacketPumpCounters) -> Void) {
         lock.lock()
         body(&countersValue)
+        // No idle timer, network I/O or async work under the lock. Sample at
+        // most once per 2 s across both directions, regardless of batch rate.
+        if let sample {
+            let now = DispatchTime.now().uptimeNanoseconds
+            if now >= nextSample {
+                nextSample = now &+ 2_000_000_000
+                let snapshot = countersValue
+                lock.unlock()
+                sample(snapshot, Double(now) / 1e9)
+                return
+            }
+        }
         lock.unlock()
     }
 

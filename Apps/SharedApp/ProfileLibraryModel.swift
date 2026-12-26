@@ -360,7 +360,7 @@ final class ProfileLibraryModel: ObservableObject {
             if let automatic = plan.automaticMember, current == automatic {
                 current = report.groups.first { $0.tag == plan.measuredGroup }?.current
             }
-            if let smart = report.smartResult, smart.verified, choice(of: running.profileID) == .automatic {
+            if let smart = report.smartResult, smart.verified || smart.reachable, choice(of: running.profileID) == .automatic {
                 current = smart.winner
             }
             self.running?.currentTag = current.flatMap { plan.profileTag(ofEngineTag: $0) }
@@ -570,7 +570,7 @@ final class ProfileLibraryModel: ObservableObject {
             )
             var request = TunnelStartRequest(compiled: compiled)
             #if os(iOS)
-            if compiled.choice == .automatic, let plan = compiled.selectionPlan {
+            if let plan = compiled.selectionPlan {
                 request.smartCheck = SmartPreferences.plan(profile, selection: plan)
             }
             #endif
